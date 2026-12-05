@@ -8,7 +8,7 @@
   :root {
     --bg: #f4f5f7; --card: #ffffff; --raised: #f8f9fb; --text: #16181d; --muted: #6b7280; --line: #e3e5e9;
     --accent: #c8102e; --follow-bg: #fdecef; --rival-bg: #f1f3f6; --chip: #eef0f4;
-    --derby-bg: #fff6d1; --top-bg: #e6f0fd;
+    --derby-bg: #fff6d1; --top-bg: #e6f0fd; --mine: #0b8ea3;
     --ok: #13834a; --ok-bg: #e3f5eb; --warn: #9a6200; --warn-bg: #fdf3dc;
     --bad: #b42318; --bad-bg: #fdeaea; --idle-bg: #eceef2; --live: #d92d20;
     --shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 1px 3px rgba(16, 24, 40, .08);
@@ -18,7 +18,7 @@
     :root {
       --bg: #111317; --card: #1a1d23; --raised: #20242b; --text: #e8eaee; --muted: #9aa1ad; --line: #2b2f37;
       --accent: #ff4d63; --follow-bg: #3a1a20; --rival-bg: #22262d; --chip: #272b33;
-      --derby-bg: #332b0f; --top-bg: #15263d;
+      --derby-bg: #332b0f; --top-bg: #15263d; --mine: #3cc8dc;
       --ok: #4ad191; --ok-bg: #12301f; --warn: #f1c25b; --warn-bg: #352a10;
       --bad: #ff8a80; --bad-bg: #3a1716; --idle-bg: #262a31; --live: #ff6b5e;
       --shadow: none; --lift: 0 10px 28px rgba(0, 0, 0, .6);
@@ -171,7 +171,7 @@
   .day-nav .label { font-weight: 600; min-width: 120px; text-align: center; }
   .day-nav label { margin-left: auto; color: var(--muted); display: flex; gap: 5px; align-items: center; }
   /* scoreboard layout: kick-off/status on the left, one line per team with its score at the end, details below */
-  .game-row { display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 2px 14px; align-items: center;
+  .game-row { display: grid; grid-template-columns: 54px minmax(0, 1fr); gap: 2px 14px; align-items: center;
               padding: 9px 8px; border-radius: 8px; }
   .game-row.with-day { grid-template-columns: 76px minmax(0, 1fr); }
   .game-row .details { grid-column: 2; min-width: 0; }
@@ -189,10 +189,15 @@
   /* standout matches: two followed teams against each other (yellow), or two top-3 teams (blue) */
   :is(#day, #next) .game-row.top3 { background: var(--top-bg); }
   :is(#day, #next) .game-row.derby { background: var(--derby-bg); }
-  .game-row .when { color: var(--muted); font-size: 12px; line-height: 1.3; align-self: center;
-                    display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+  /* top-aligned: the time sits level with the first team, Final / the live minute with the second */
+  .game-row .when { color: var(--muted); font-size: 12px; line-height: 1.3; align-self: start; padding-top: 2px;
+                    display: flex; flex-direction: column; align-items: center; text-align: center; gap: 7px; }
   .game-row .when b { color: var(--text); font-size: 13.5px; }
-  .game-row .when .badge.live { padding: 1px 6px; font-size: 11.5px; }
+  /* match status under the kick-off time: live minute (solid red), Final (solid neutral), others (postponed…) muted */
+  .game-row .when .badge { padding: 2px 8px; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .game-row .when .badge.live { background: var(--live); color: #fff; }
+  .game-row .when .badge.done { background: var(--idle-bg); color: var(--text); }
+  .game-row .when .badge.other { font-size: 11.5px; font-weight: 600; color: var(--muted); }
   .game-row .teams { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 10px; align-items: center;
                      color: var(--text); text-decoration: none; }
   .game-row .teams .t { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 15.5px; font-weight: 600; }
@@ -200,30 +205,33 @@
   .game-row .teams .t .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* followed team: a small accent bar in the gutter, so it never competes with the result's emphasis */
   .game-row .teams .t.mine::before { content: ""; flex: none; width: 3px; height: 18px; margin-left: -10px;
-                                     border-radius: 2px; background: var(--accent); }
+                                     border-radius: 2px; background: var(--mine); }
   .game-row .teams .sc { font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; text-align: right; min-width: 1ch; }
-  .game-row .teams.live .sc { color: var(--live); }
+  /* live: each score in a solid red box, like the live badges */
+  .game-row .teams.live .sc { background: var(--live); color: #fff; border-radius: 6px; padding: 0 6px; min-width: 22px; text-align: center; }
   /* finished: the losing side fades so the winner reads at a glance */
   .game-row .teams .lost { opacity: .5; }
-  /* goal summary: collapsed behind a small toggle, so the result stays the main thing on the row */
-  .scorers-box { margin-top: 5px; }
-  .scorers-box summary { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; list-style: none; font-size: 12px;
-                         font-weight: 600; color: var(--muted); background: var(--chip); border-radius: 999px; padding: 1px 9px; }
-  .scorers-box summary::-webkit-details-marker { display: none; }
-  .scorers-box summary::after { content: "▸"; transition: transform .15s; }
-  .scorers-box[open] summary::after { transform: rotate(90deg); }
-  .scorers-box summary:hover { color: var(--text); }
+  /* goal / red card summary: a small icon toggle under the kick-off time opens the panel next to it */
+  .sum-btn { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; color: var(--muted); background: var(--chip);
+             border: 0; border-radius: 999px; padding: 2px 7px; cursor: pointer; line-height: 1.3; margin-top: 6px; }
+  .sum-btn::after { content: "▸"; font-size: 11px; transition: transform .15s; }
+  .sum-btn[aria-expanded="true"]::after { transform: rotate(90deg); }
+  .sum-btn:hover { color: var(--text); }
+  /* the toggle sits in the left column on the row below the teams, level with the player badges */
+  .game-row .sum-cell { grid-column: 1; justify-self: center; align-self: start; margin-top: 8px; }
   .meta { color: var(--muted); font-size: 12px; }
   /* goal summary: an inset panel, one line per team that scored */
   .scorers { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3px 8px; align-items: baseline;
-             margin-top: 6px; padding: 6px 9px; font-size: 12px; background: var(--card);
+             margin-top: 5px; padding: 6px 9px; font-size: 12px; background: var(--card);
              border: 1px solid var(--line); border-left: 3px solid var(--ok); border-radius: 6px; }
   .scorers .side { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; color: var(--muted); white-space: nowrap; }
   .scorers .side .ico { font-size: 11px; }
   .scorers .list { display: flex; flex-wrap: wrap; gap: 1px 12px; }
-  .scorers .goal { white-space: nowrap; }
+  .scorers .goal { min-width: 0; }
+  .scorers .min { white-space: nowrap; }
   .scorers .min { color: var(--muted); font-variant-numeric: tabular-nums; }
   .tv { font-size: 12px; color: var(--muted); }
+  .scorers[hidden] { display: none; }
   .tv::before { content: "📺 "; }
   .league-name { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); margin: 12px 0 4px; font-weight: 600;
                  text-transform: uppercase; letter-spacing: .03em; }
@@ -231,6 +239,10 @@
   h2.with-control { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   h2.with-control .controls { margin-left: auto; display: flex; gap: 6px; }
   .comp-line { display: flex; align-items: center; gap: 5px; margin-top: 2px; }
+  /* in a match row (lists sorted by time) the competition heads the card, across both columns */
+  .game-row > .comp-line { grid-column: 1 / -1; margin: 0 0 4px; }
+  /* and the TV channels close it, bottom right */
+  .game-row > .tv { grid-column: 1 / -1; text-align: right; margin-top: 8px; font-size: 11px; }
   .comp-line a { display: contents; color: inherit; }
   /* on phones the team and competition bars show only their first chips, with a toggle for the rest */
   .more-btn { display: none; border-radius: 999px; padding: 3px 11px; font-size: 12.5px; color: var(--muted); }
@@ -553,7 +565,6 @@ function playerStatus(gc, teamId, playerName) {
   const miss = missing.find(matches);
 
   if (lu && (lu.starting?.length || lu.bench?.length)) {
-    const probable = lu.status && norm(lu.status) !== "confirmado" ? " (probable)" : "";
     // goals from the player's events; assists only from the timeline, where a goal lists scorer then assister
     const contributions = p => {
       const goals = p.events?.goals?.goals || 0;
@@ -569,7 +580,7 @@ function playerStatus(gc, teamId, playerName) {
         contributions(starter),
         ev.substitution?.has_substitution ? `off ${Math.round(ev.substitution.time)}'` : "",
       ].filter(Boolean).join(" ");
-      return { cls: "ok", tail: ` starts${probable}${extra ? " · " + extra : ""}` };
+      return { cls: "ok", tail: ` starts${extra ? " · " + extra : ""}` };
     }
     const sub = lu.bench?.find(matches);
     if (sub) {
@@ -577,10 +588,10 @@ function playerStatus(gc, teamId, playerName) {
       const on = sub.substitution || ev.substitution?.has_substitution;
       const t = sub.substitution?.time ?? ev.substitution?.time;
       const extra = on ? contributions(sub) : "";
-      return { cls: "warn", tail: ` on the bench${probable}${on ? ` · came on${t >= 0 ? ` ${Math.round(t)}'` : ""}${extra ? " " + extra : ""}` : ""}` };
+      return { cls: "warn", tail: ` on the bench${on ? ` · came on${t >= 0 ? ` ${Math.round(t)}'` : ""}${extra ? " " + extra : ""}` : ""}` };
     }
     if (miss) return { cls: "bad", tail: ` out: ${miss.missing_details?.reason || "unavailable"}` };
-    return { cls: "bad", tail: ` not in the squad${probable}` };
+    return { cls: "bad", tail: ` not in the squad` };
   }
   if (miss) {
     const d = miss.missing_details || {};
@@ -1211,24 +1222,33 @@ function scorersHtml(g) {
     return line("🟥", t, items);
   }).join("");
   if (!goalLines && !redLines) return "";
+  return `<div class="scorers" data-scorers-panel="${esc(g.id)}"${openScorers.has(g.id) ? "" : " hidden"}>${goalLines}${redLines}</div>`;
+}
+// the toggle for that panel, shown under the kick-off time: just ⚽ and/or 🟥 and a chevron
+function scorersToggle(g) {
   const n = g.teams.reduce((acc, t) => acc + (t.goals?.length || 0), 0), r = redCount(g);
-  const summary = [n ? `⚽ ${n} goal${n > 1 ? "s" : ""}` : "", r ? `🟥 ${r} red${n ? "" : ` card${r > 1 ? "s" : ""}`}` : ""].filter(Boolean).join(" · ");
-  return `<details class="scorers-box" data-scorers="${esc(g.id)}"${openScorers.has(g.id) ? " open" : ""}>
-    <summary>${summary}</summary><div class="scorers">${goalLines}${redLines}</div></details>`;
+  if (!n && !r) return "";
+  const title = [n ? `${n} goal${n > 1 ? "s" : ""}` : "", r ? `${r} red card${r > 1 ? "s" : ""}` : ""].filter(Boolean).join(", ");
+  return `<button class="sum-btn" data-scorers="${esc(g.id)}" aria-expanded="${openScorers.has(g.id)}" title="${title}">${n ? "⚽" : ""}${r ? "🟥" : ""}</button>`;
 }
 // fetch who was sent off in the given games and redraw their summaries
 async function loadReds(el, games) {
   await Promise.all(games.filter(g => redCount(g) && !redsKnown(g)).map(async g => {
     try { gameReds.set(g.id, redCardEvents(await gamecenter(g.id, statusInfo(g).kind !== "finished"))); } catch { return; }
-    const box = el.querySelector(`[data-scorers="${CSS.escape(g.id)}"]`);
+    const box = el.querySelector(`[data-scorers-panel="${CSS.escape(g.id)}"]`);
     if (box) box.outerHTML = scorersHtml(g);
   }));
 }
 const openScorers = new Set(); // games whose goal summary was expanded (kept across refreshes, this page load only)
-document.addEventListener("toggle", e => { // toggle doesn't bubble: listen in the capture phase
-  const id = e.target.dataset?.scorers;
-  if (id) e.target.open ? openScorers.add(id) : openScorers.delete(id);
-}, true);
+document.addEventListener("click", e => {
+  const btn = e.target.closest(".sum-btn");
+  if (!btn) return;
+  const id = btn.dataset.scorers, open = !openScorers.has(id);
+  open ? openScorers.add(id) : openScorers.delete(id);
+  btn.setAttribute("aria-expanded", open);
+  const panel = btn.closest(".game-row")?.querySelector(`[data-scorers-panel="${CSS.escape(id)}"]`);
+  if (panel) panel.hidden = !open;
+});
 
 function gameRow(g, opts = {}) {
   const isFollow = g.teams.some(t => followed.has(t.id));
@@ -1242,7 +1262,7 @@ function gameRow(g, opts = {}) {
   const scores = played ? g.scores.map(n => Math.round(n)) : [];
   const lost = i => st.kind === "finished" && scores[i] < scores[1 - i];
   const status = st.kind === "live" ? `<span class="badge live">${esc(opts.noScore ? "LIVE" : st.label)}</span>`
-    : st.kind === "scheduled" ? "" : `<span>${esc(st.label)}</span>`;
+    : st.kind === "scheduled" ? "" : `<span class="badge ${st.kind === "finished" ? "done" : "other"}">${esc(st.label)}</span>`;
   const tv = tvFromGame(g);
   const note = rivalGame ? rivalNote(g, opts.compId) : "";
   const team = (t, i) => {
@@ -1253,12 +1273,14 @@ function gameRow(g, opts = {}) {
     return `<span class="t${followed.has(t.id) ? " mine" : ""}${lost(i) ? " lost" : ""}">${teamLogo(t.id, "sm")}<span class="nm">${esc(t.short_name || t.name)}</span>${reds}${posTxt}${through}</span>`
       + `<span class="sc${lost(i) ? " lost" : ""}">${played ? scores[i] : ""}</span>`;
   };
-  const details = [opts.compLine ? compLine(opts.compLine, g) : "", tv.length ? `<div class="tv">${esc(tv.join(", "))}</div>` : "",
-    note ? `<div class="meta">${esc(note)}</div>` : "", opts.scorers ? scorersHtml(g) : "", `<div class="badges">${opts.badges || ""}</div>`].join("");
+  const details = [note ? `<div class="meta">${esc(note)}</div>` : "", opts.scorers ? scorersHtml(g) : "", `<div class="badges">${opts.badges || ""}</div>`].join("");
   return `<div class="game-row ${isFollow ? "follow" : rivalGame ? "rival" : ""}${opts.showDay ? " with-day" : ""}${standout}"${standoutTitle ? ` title="${standoutTitle}"` : ""} ${isFollow ? `data-game="${esc(g.id)}"` : ""}>
+    ${opts.compLine ? compLine(opts.compLine, g) : ""}
     <div class="when"><b>${w.time}</b>${opts.showDay ? `<span>${w.day}</span>` : ""}${status}</div>
     <a class="teams${st.kind === "live" ? " live" : ""}" href="${gameUrl(g)}" target="_blank" rel="noopener">${g.teams.map(team).join("")}</a>
+    ${opts.scorers && scorersToggle(g) ? `<div class="sum-cell">${scorersToggle(g)}</div>` : ""}
     <div class="details">${details}</div>
+    ${tv.length ? `<div class="tv">${esc(tv.join(", "))}</div>` : ""}
   </div>`;
 }
 
