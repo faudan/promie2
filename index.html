@@ -161,7 +161,15 @@
   @media (max-width: 1000px) { .comp-grid { grid-template-columns: minmax(0, 1fr); } }
   .comp-grid h4 { display: flex; align-items: center; gap: 6px; }
   .comp-grid h4 .grow { flex: 1; }
+  .comp-grid .round-sel { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; padding: 6px 8px; }
   .comp-grid .tables { grid-template-columns: minmax(0, 1fr); }
+  /* a team's run in the competition */
+  .run-title { display: flex; align-items: center; gap: 6px; font-size: 15px; text-transform: none; letter-spacing: 0; color: var(--text); }
+  .run-title .meta { font-weight: 500; }
+  .run-record { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+  .run-record b { color: var(--text); margin-left: 4px; }
+  .run-sep { font-size: 12px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: .04em;
+             margin: 12px 0 0; padding-bottom: 4px; border-bottom: 2px solid var(--accent); }
   .leaders + .leaders { margin-top: 16px; }
   .leaders table td.name { white-space: normal; }
   .leaders td.name span { display: inline-flex; align-items: center; gap: 6px; }
@@ -181,14 +189,14 @@
   .game-row.rival { background: var(--rival-bg); }
   /* Matches by day / Next matches only list your own matches (plus rivals): no highlight for yours,
      a thin divider between rows instead, and a faint tint plus left edge for rival matches */
-  :is(#day, #next) .game-row { border-radius: 0; border-bottom: 1px solid var(--line); }
-  :is(#day, #next) .game-row + .game-row { margin-top: 0; }
-  :is(#day, #next) .game-row:last-child { border-bottom: 0; }
-  :is(#day, #next) .game-row.follow { background: none; }
-  :is(#day, #next) .game-row.rival { background: color-mix(in srgb, var(--rival-bg) 60%, transparent); box-shadow: inset 3px 0 0 var(--line); }
+  :is(#day, #next, #comp-round.run) .game-row { border-radius: 0; border-bottom: 1px solid var(--line); }
+  :is(#day, #next, #comp-round.run) .game-row + .game-row { margin-top: 0; }
+  :is(#day, #next, #comp-round.run) .game-row:last-child { border-bottom: 0; }
+  :is(#day, #next, #comp-round.run) .game-row.follow { background: none; }
+  :is(#day, #next, #comp-round.run) .game-row.rival { background: color-mix(in srgb, var(--rival-bg) 60%, transparent); box-shadow: inset 3px 0 0 var(--line); }
   /* standout matches: two followed teams against each other (yellow), or two top-3 teams (blue) */
-  :is(#day, #next) .game-row.top3 { background: var(--top-bg); }
-  :is(#day, #next) .game-row.derby { background: var(--derby-bg); }
+  :is(#day, #next, #comp-round.run) .game-row.top3 { background: var(--top-bg); }
+  :is(#day, #next, #comp-round.run) .game-row.derby { background: var(--derby-bg); }
   /* top-aligned: the time sits level with the first team, Final / the live minute with the second */
   .game-row .when { color: var(--muted); font-size: 12px; line-height: 1.3; align-self: start; padding-top: 2px;
                     display: flex; flex-direction: column; align-items: center; text-align: center; gap: 7px; }
@@ -862,7 +870,7 @@ document.addEventListener("click", e => {
   if (!b) return;
   const id = b.dataset.moreBar;
   expandedBars.has(id) ? expandedBars.delete(id) : expandedBars.add(id);
-  id === "comp-bar" ? renderCompBar() : renderRivalPicker();
+  id === "comp-bar" ? renderCompBar() : id === "comp-teams" ? collapseCompTeams() : renderRivalPicker();
 });
 
 function renderCompBar() {
@@ -1275,7 +1283,7 @@ function gameRow(g, opts = {}) {
   };
   const details = [note ? `<div class="meta">${esc(note)}</div>` : "", opts.scorers ? scorersHtml(g) : "", `<div class="badges">${opts.badges || ""}</div>`].join("");
   return `<div class="game-row ${isFollow ? "follow" : rivalGame ? "rival" : ""}${opts.showDay ? " with-day" : ""}${standout}"${standoutTitle ? ` title="${standoutTitle}"` : ""} ${isFollow ? `data-game="${esc(g.id)}"` : ""}>
-    ${opts.compLine ? compLine(opts.compLine, g) : ""}
+    ${opts.compLine ? compLine(opts.compLine, g) : opts.roundLabel ? `<div class="meta comp-line">${esc(opts.roundLabel)}</div>` : ""}
     <div class="when"><b>${w.time}</b>${opts.showDay ? `<span>${w.day}</span>` : ""}${status}</div>
     <a class="teams${st.kind === "live" ? " live" : ""}" href="${gameUrl(g)}" target="_blank" rel="noopener">${g.teams.map(team).join("")}</a>
     ${opts.scorers && scorersToggle(g) ? `<div class="sum-cell">${scorersToggle(g)}</div>` : ""}
@@ -1503,17 +1511,54 @@ const compTables = (id, data) => compTableList(id, data).map(x => tableHtml(x.ti
 
 async function renderCompRound() {
   const el = document.getElementById("comp-round");
-  const { id, rounds, idx } = compView;
+  const { id, rounds, idx, team } = compView;
+  document.getElementById("comp-round-sel").hidden = !!team;
+  document.getElementById("comp-run-title").hidden = !team;
+  el.classList.toggle("run", !!team);
+  if (team) return renderTeamRun();
   const r = rounds[idx];
   if (!r) { el.innerHTML = `<div class="muted">No fixtures listed.</div>`; return; }
-  document.getElementById("comp-round-name").textContent = r.name;
+  document.getElementById("comp-round-sel").value = String(idx);
   el.innerHTML = `<div class="muted">Loading…</div>`;
   try {
-    const games = r.games || (await cached(roundCache, `${id}/${r.key}`, () => api(`/league/games/${id}/${r.key}`))).games || [];
+    const games = r.games || (await fetchRound(id, r.key)).games || [];
     if (compView.rounds[compView.idx] !== r) return; // user moved on
     const sorted = [...games].sort((a, b) => (parseStart(a.start_time) || 0) - (parseStart(b.start_time) || 0));
     el.innerHTML = sorted.map(g => gameRow(g, { showDay: true, compId: id })).join("") || `<div class="muted">No matches.</div>`;
   } catch (e) { el.innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+}
+
+// Some competitions (e.g. the Champions League) list a whole stage as one filter, key ending in "_-1", with every
+// matchday in it (capped at 100 games). Split those into one round per matchday: the key with the matchday number in
+// place of the -1 returns just that one ("572_74_1_-1" -> "572_74_1_6"). Stages without matchdays stay as they are.
+const fetchRound = (id, key) => cached(roundCache, `${id}/${key}`, () => api(`/league/games/${id}/${key}`));
+async function expandRounds(id, filters) {
+  const parts = await Promise.all(filters.map(async f => {
+    if (f.games || !/_-1$/.test(f.key)) return [f];
+    let games;
+    try { games = (await fetchRound(id, f.key)).games || []; } catch { return [f]; }
+    const stages = [...new Set(games.map(g => g.stage_round_name).filter(Boolean))];
+    if (!stages.length) return [f];
+    const prefix = f.key.replace(/-1$/, "");
+    const nums = stages.map(st => +(st.match(/(\d+)\s*$/) || [])[1]);
+    if (nums.every(n => n > 0)) {
+      // numbered matchdays: one request each; past the cap, look for more until one comes back empty
+      const label = n => stages[0].replace(/\d+\s*$/, n);
+      let max = Math.max(...nums);
+      if (games.length >= 100) {
+        for (let n = max + 1; n <= max + 30; n++) {
+          let more;
+          try { more = (await fetchRound(id, prefix + n)).games || []; } catch { break; }
+          if (!more.length) break;
+          max = n;
+        }
+      }
+      return Array.from({ length: max }, (_, i) => ({ name: `${f.name} · ${label(i + 1)}`, key: prefix + (i + 1), stage: label(i + 1) }));
+    }
+    // named stages: group what was loaded
+    return stages.map(st => ({ name: `${f.name} · ${st}`, key: `${f.key}#${st}`, stage: st, games: games.filter(g => g.stage_round_name === st) }));
+  }));
+  return parts.flat();
 }
 
 async function openCompetition(id) {
@@ -1526,31 +1571,109 @@ async function openCompetition(id) {
   document.getElementById("comp-title").innerHTML = `${leagueLogo(id, "md")}<a href="${SITE}/league/${esc(data.league?.url_name || "x")}/${esc(id)}" target="_blank" rel="noopener">${esc(data.league?.name || id)}</a>`;
   // rounds: promiedos lists every matchday; the selected one (with games inlined) is the current one.
   // If it is already fully played, show the next one.
-  const rounds = (data.games?.filters || []).filter(f => f.key !== "latest");
-  let idx = Math.max(0, rounds.findIndex(f => f.selected || f.games));
-  const cur = rounds[idx];
-  if (cur?.games?.length && cur.games.every(g => statusInfo(g).kind === "finished") && idx < rounds.length - 1) idx++;
-  compView = { id, data, rounds, idx };
+  const filters = data.games?.filters || [];
+  const listed = filters.filter(f => f.key !== "latest");
+  let rounds, idx;
+  if (listed.some(f => f.selected || f.games)) {
+    rounds = listed;
+    idx = rounds.findIndex(f => f.selected || f.games);
+    const cur = rounds[idx];
+    if (cur?.games?.length && cur.games.every(g => statusInfo(g).kind === "finished") && idx < rounds.length - 1) idx++;
+  } else {
+    // no current round marked: open the matchday of the next match to be played among the current ones
+    // (or of the last one, if they are all played), rather than the first stage (usually the qualifiers)
+    rounds = await expandRounds(id, listed);
+    const latest = [...filters.find(f => f.key === "latest")?.games || []].sort((a, b) => (parseStart(a.start_time) || 0) - (parseStart(b.start_time) || 0));
+    const target = latest.find(g => statusInfo(g).kind !== "finished") || latest[latest.length - 1];
+    idx = target?.stage_round_name ? rounds.findIndex(r => r.stage === target.stage_round_name) : -1;
+    if (idx < 0) idx = Math.max(0, rounds.length - 1);
+  }
+  compView = { id, data, rounds, idx, team: null };
   const stats = data.players_statistics?.tables || [];
   const byKey = key => stats.find(t => t.columns?.some(c => c.key === key));
   const tables = compTables(id, data);
   const leaders = leaderTable("Top scorers", byKey("Goals"), "Goals") + leaderTable("Top assists", byKey("Assists"), "Assists");
-  body.innerHTML = `<div class="comp-grid">
-    <div><h4><button class="icon" data-round="-1" title="Previous matchday">‹</button><span class="grow" id="comp-round-name" style="text-align:center"></span>
-      <button class="icon" data-round="1" title="Next matchday">›</button></h4><div id="comp-round"></div></div>
+  const mine = compTeams(id);
+  const teamBar = mine.length ? `<div class="rival-picker" id="comp-teams"><span class="label">Team</span>
+    <button class="rival-chip" data-comp-team="" aria-pressed="true">Matchday</button>${mine.map(t =>
+      `<button class="rival-chip" data-comp-team="${esc(t.id)}" aria-pressed="false">${teamLogo(t.id, "sm")}${esc(resolvedTeamData.get(t.id)?.comp?.short_name || t.name)}</button>`).join("")}</div>` : "";
+  body.innerHTML = teamBar + `<div class="comp-grid">
+    <div><h4><select id="comp-round-sel" class="round-sel" title="Matchday">${rounds.map((r, i) => `<option value="${i}">${esc(r.name)}</option>`).join("")}</select>
+      <span id="comp-run-title" class="run-title" hidden></span></h4>
+      <div id="comp-round"></div></div>
     <div><h4>Standings</h4><div class="tables">${tables || '<div class="muted">No table for this competition (knockout).</div>'}</div></div>
     <div>${leaders || '<h4>Leaders</h4><div class="muted">No player stats.</div>'}</div>
   </div>`;
+  collapseCompTeams();
   renderCompRound();
+}
+
+// a followed team's run in the competition: every match it played and will play, in order. Built from all the
+// competition's matchdays (fetched 6 at a time and cached, so switching teams afterwards is instant).
+async function renderTeamRun() {
+  const view = compView, { id, rounds, team } = view;
+  const el = document.getElementById("comp-round"), title = document.getElementById("comp-run-title");
+  const name = esc(resolvedTeamData.get(team)?.comp?.short_name || followed.get(team)?.name || "");
+  title.innerHTML = `${teamLogo(team, "sm")}${name}<span class="meta">all matches</span>`;
+  const lists = new Array(rounds.length), queue = rounds.map((_, i) => i);
+  let done = 0;
+  const stale = () => compView !== view || view.team !== team;
+  const progress = () => { if (!stale()) el.innerHTML = `<div class="muted">Loading matchdays… ${done}/${rounds.length}</div>`; };
+  progress();
+  await Promise.all(Array.from({ length: 6 }, async () => {
+    for (let i; (i = queue.shift()) !== undefined;) {
+      try { lists[i] = rounds[i].games || (await fetchRound(id, rounds[i].key)).games || []; } catch { lists[i] = []; }
+      done++; progress();
+    }
+  }));
+  if (stale()) return;
+  const seen = new Set();
+  const games = rounds.flatMap((r, i) => lists[i].filter(g => g.teams.some(t => t.id === team)).map(g => ({ g, r })))
+    .filter(({ g }) => !seen.has(g.id) && seen.add(g.id))
+    .sort((a, b) => (parseStart(a.g.start_time) || 0) - (parseStart(b.g.start_time) || 0));
+  if (!games.length) { el.innerHTML = `<div class="muted">No matches of ${name} listed in this competition.</div>`; return; }
+  // record so far: W-D-L from the finished matches
+  const rec = { W: 0, D: 0, L: 0 };
+  for (const { g } of games) {
+    if (statusInfo(g).kind !== "finished" || !Array.isArray(g.scores)) continue;
+    const me = g.teams.findIndex(t => t.id === team), [a, b] = [g.scores[me], g.scores[1 - me]];
+    rec[a > b ? "W" : a < b ? "L" : "D"]++;
+  }
+  const played = rec.W + rec.D + rec.L;
+  const firstNext = games.findIndex(({ g }) => statusInfo(g).kind !== "finished");
+  el.innerHTML = (played ? `<div class="run-record">${played} played · <b>${rec.W}</b>W <b>${rec.D}</b>D <b>${rec.L}</b>L</div>` : "") +
+    games.map(({ g, r }, i) => (i === firstNext && i > 0 ? `<div class="run-sep">Next</div>` : "") +
+      gameRow(g, { showDay: true, compId: id, roundLabel: r.name })).join("");
+}
+
+// followed teams playing this competition: in its tables, or with it among the competitions of their matches
+const compTeams = id => [...followed.values()].filter(t => standingIndex.get(id)?.has(t.id)
+  || resolvedTeamData.get(t.id)?.positions?.some(p => p.id === id) || [...gameLeague.entries()].some(([gid, lg]) => lg.id === id
+    && resolvedTeamData.get(t.id)?.next?.some(m => m.g.id === gid)));
+
+// on phones the competition's team bar shows its first chips and a "+N more" toggle, like the main team bar
+function collapseCompTeams() {
+  const el = document.getElementById("comp-teams");
+  if (!el) return;
+  el.querySelector(".more-btn")?.remove();
+  el.querySelectorAll(".extra").forEach(k => k.classList.remove("extra"));
+  collapseBar(el, ".rival-chip");
 }
 
 compDlg.addEventListener("click", e => {
   if (e.target === compDlg || e.target.closest("[data-close]")) return compDlg.close();
-  const nav = e.target.closest("[data-round]");
-  if (nav && compView) {
-    const next = compView.idx + +nav.dataset.round;
-    if (next >= 0 && next < compView.rounds.length) { compView.idx = next; renderCompRound(); }
+  const chip = e.target.closest("[data-comp-team]");
+  if (chip && compView) {
+    compView.team = chip.dataset.compTeam || null;
+    document.querySelectorAll("#comp-teams [data-comp-team]").forEach(c => c.setAttribute("aria-pressed", c === chip));
+    collapseCompTeams(); // keeps the picked team visible when the bar is folded
+    renderCompRound();
   }
+});
+compDlg.addEventListener("change", e => {
+  if (e.target.id !== "comp-round-sel" || !compView) return;
+  compView.idx = +e.target.value;
+  renderCompRound();
 });
 document.addEventListener("click", e => {
   const chip = e.target.closest("[data-comp]");
