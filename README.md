@@ -29,10 +29,12 @@ The **Competitions** chips at the top list every competition your teams are play
 competition name in a card's footer) to see its matchday (‹ › to move between rounds), standings, and top
 scorers and assists. National teams work like clubs: search "Argentina" in Manage.
 
-**Next matches** lists the upcoming matches of everything you follow, grouped by day and competition.
+**Next matches** lists the upcoming matches of everything you follow, grouped by day and competition. It shows no
+scores or player badges (today's matches have those in Matches by day), only a LIVE marker while one is being played.
 
 **Matches by day** can show all matches, hide the finished ones, or show only the ones being played right now.
-Followed players' badges show ⚽ for each goal and 🅰️ for each assist. Click a section title (Matches by day,
+Followed players' badges show ⚽ for each goal, 🅰️ for each assist and 🟥 if sent off. A 🟥 next to a team name
+is a red card; the match summary (⚽ 2 goals · 🟥 1 red) lists the scorers and who was sent off, and when. Click a section title (Matches by day,
 Next matches, Standings) to fold it; folded sections are remembered per device.
 
 **Standings**: pick one of your teams in the Team bar to see its standings (with "All" selected they are hidden). The dropdown switches between the competitions

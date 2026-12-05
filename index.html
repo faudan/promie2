@@ -170,9 +170,12 @@
   .day-nav { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
   .day-nav .label { font-weight: 600; min-width: 120px; text-align: center; }
   .day-nav label { margin-left: auto; color: var(--muted); display: flex; gap: 5px; align-items: center; }
-  .game-row { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 10px; align-items: center;
-              padding: 7px 8px; border-radius: 8px; }
-  .game-row.with-day { grid-template-columns: 84px minmax(0, 1fr) auto; }
+  /* scoreboard layout: kick-off/status on the left, one line per team with its score at the end, details below */
+  .game-row { display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 2px 14px; align-items: center;
+              padding: 9px 8px; border-radius: 8px; }
+  .game-row.with-day { grid-template-columns: 76px minmax(0, 1fr); }
+  .game-row .details { grid-column: 2; min-width: 0; }
+  .game-row .details:empty { display: none; }
   .game-row + .game-row { margin-top: 2px; }
   .game-row.follow { background: var(--follow-bg); }
   .game-row.rival { background: var(--rival-bg); }
@@ -186,16 +189,22 @@
   /* standout matches: two followed teams against each other (yellow), or two top-3 teams (blue) */
   :is(#day, #next) .game-row.top3 { background: var(--top-bg); }
   :is(#day, #next) .game-row.derby { background: var(--derby-bg); }
-  .game-row .when { color: var(--muted); font-size: 12px; line-height: 1.25; }
-  .game-row .when b { color: var(--text); font-size: 13.5px; display: block; }
-  .game-row .teams { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-weight: 500; }
-  .game-row .teams .t { display: inline-flex; align-items: center; gap: 5px; }
-  .game-row .teams .vs { color: var(--muted); font-size: 12px; }
-  .game-row .score { font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap;
-                     display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; }
-  .game-row .score .st { font-size: 12px; font-weight: 400; color: var(--muted); }
-  .game-row .score .result { font-size: 20px; font-weight: 800; line-height: 1.1; letter-spacing: .02em; color: var(--text); }
-  .game-row .score .result.live { color: var(--live); }
+  .game-row .when { color: var(--muted); font-size: 12px; line-height: 1.3; align-self: center;
+                    display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+  .game-row .when b { color: var(--text); font-size: 13.5px; }
+  .game-row .when .badge.live { padding: 1px 6px; font-size: 11.5px; }
+  .game-row .teams { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 10px; align-items: center;
+                     color: var(--text); text-decoration: none; }
+  .game-row .teams .t { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 15.5px; font-weight: 600; }
+  .game-row .teams .t .logo { flex: none; }
+  .game-row .teams .t .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* followed team: a small accent bar in the gutter, so it never competes with the result's emphasis */
+  .game-row .teams .t.mine::before { content: ""; flex: none; width: 3px; height: 18px; margin-left: -10px;
+                                     border-radius: 2px; background: var(--accent); }
+  .game-row .teams .sc { font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; text-align: right; min-width: 1ch; }
+  .game-row .teams.live .sc { color: var(--live); }
+  /* finished: the losing side fades so the winner reads at a glance */
+  .game-row .teams .lost { opacity: .5; }
   /* goal summary: collapsed behind a small toggle, so the result stays the main thing on the row */
   .scorers-box { margin-top: 5px; }
   .scorers-box summary { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; list-style: none; font-size: 12px;
@@ -210,7 +219,7 @@
              margin-top: 6px; padding: 6px 9px; font-size: 12px; background: var(--card);
              border: 1px solid var(--line); border-left: 3px solid var(--ok); border-radius: 6px; }
   .scorers .side { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; color: var(--muted); white-space: nowrap; }
-  .scorers .side::before { content: "⚽"; font-size: 11px; }
+  .scorers .side .ico { font-size: 11px; }
   .scorers .list { display: flex; flex-wrap: wrap; gap: 1px 12px; }
   .scorers .goal { white-space: nowrap; }
   .scorers .min { color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -248,8 +257,9 @@
   .ko-rounds .rival-chip:disabled { opacity: .45; }
   .ko-games { display: grid; gap: 2px 14px; grid-template-columns: repeat(auto-fill, minmax(min(380px, 100%), 1fr)); align-items: start; }
   .ko-games .game-row + .game-row { margin-top: 0; }
+  .game-row .teams .reds { flex: none; font-size: 10px; letter-spacing: -2px; }
   .game-row .teams .through { color: var(--ok); font-weight: 700; font-size: 12px; }
-  .game-row .teams .tpos { font-size: 11.5px; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .game-row .teams .tpos { flex: none; font-size: 11.5px; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
   /* ----- standings ----- */
   .tables { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); }
@@ -549,7 +559,8 @@ function playerStatus(gc, teamId, playerName) {
       const goals = p.events?.goals?.goals || 0;
       const assists = (gc.events || []).flatMap(s => s.rows || []).flatMap(r => r.events || [])
         .filter(e => e.type === 1 && e.team === idx + 1 && e.texts?.[1] && samePlayer(e.texts[1], p.name)).length;
-      return "⚽".repeat(goals) + "🅰️".repeat(assists);
+      const sentOff = redCardEvents(gc)[idx].some(r => samePlayer(r.name, p.name));
+      return "⚽".repeat(goals) + "🅰️".repeat(assists) + (sentOff ? "🟥" : "");
     };
     const starter = lu.starting?.find(matches);
     if (starter) {
@@ -1160,10 +1171,26 @@ function rivalNote(g, compId) {
     .map(t => `${t.short_name || t.name}: ${rivals.get(t.id).reasons.filter(r => !compId || r.comp === compId).map(r => r.text).join(", ")}`).join(" · ");
 }
 
-// one line per team that scored: "⚽ River  Beltrán 12', 76' (pen)  Correa 90'+1"; followed players get a ★
+// Red cards of a game from its gamecenter timeline (type 5 = straight red, 6 = second yellow), as one list per team.
+// The day feed only has a count per team, so names and minutes are fetched for games that have any.
+const RED_TYPES = { 5: "", 6: "2nd yellow" };
+const redCardEvents = gc => {
+  const out = [[], []];
+  for (const e of (gc.events || []).flatMap(s => s.rows || []).flatMap(r => r.events || []))
+    if (e.type in RED_TYPES && out[e.team - 1]) out[e.team - 1].push({ name: e.texts?.[0] || "?", time: e.time || "", type: RED_TYPES[e.type] });
+  return out;
+};
+const gameReds = new Map(); // game id -> per-team red card lists (kept across refreshes, refetched while the count changes)
+const redCount = g => g.teams.reduce((acc, t) => acc + (t.red_cards || 0), 0);
+const redsKnown = g => gameReds.get(g.id)?.flat().length === redCount(g);
+
+// match summary: one line per team that scored ("⚽ River  Beltrán 12', 76' (pen)  Correa 90'+1"), then one per
+// team with a red card ("🟥 Boca  Rojo 61' (2nd yellow)"); followed players are in bold
 const GOAL_TYPES = { "Pen": "pen", "E.C": "og" };
 function scorersHtml(g) {
-  const lines = g.teams.map(t => {
+  const playerName = (full, short) => isFollowedPlayer(full) ? `<b class="pos-player">${esc(short)}</b>` : esc(short);
+  const line = (ico, t, items) => `<span class="side"><span class="ico">${ico}</span>${esc(t.short_name || t.name)}</span><span class="list">${items}</span>`;
+  const goalLines = g.teams.map(t => {
     if (!t.goals?.length) return "";
     const byPlayer = new Map();
     for (const goal of t.goals) {
@@ -1172,16 +1199,30 @@ function scorersHtml(g) {
       const type = GOAL_TYPES[goal.goal_type] ?? goal.goal_type;
       byPlayer.get(key).times.push(`${goal.time_to_display || Math.round(goal.time) + "'"}${type ? ` (${type})` : ""}`);
     }
-    const scorers = [...byPlayer.values()].map(p => {
-      const name = isFollowedPlayer(p.full) ? `<b class="pos-player">${esc(p.name)}</b>` : esc(p.name);
-      return `<span class="goal">${name} <span class="min">${esc(p.times.join(", "))}</span></span>`;
-    }).join(" ");
-    return `<span class="side">${esc(t.short_name || t.name)}</span><span class="list">${scorers}</span>`;
+    return line("⚽", t, [...byPlayer.values()].map(p =>
+      `<span class="goal">${playerName(p.full, p.name)} <span class="min">${esc(p.times.join(", "))}</span></span>`).join(" "));
   }).join("");
-  if (!lines) return "";
-  const n = g.teams.reduce((acc, t) => acc + (t.goals?.length || 0), 0);
+  const reds = redsKnown(g) ? gameReds.get(g.id) : null;
+  const redLines = g.teams.map((t, i) => {
+    if (!t.red_cards) return "";
+    const items = reds ? reds[i].map(r =>
+      `<span class="goal">${playerName(r.name, r.name)} <span class="min">${esc(r.time)}${r.type ? ` (${r.type})` : ""}</span></span>`).join(" ")
+      : `<span class="min">${t.red_cards > 1 ? `${t.red_cards} red cards` : "red card"}</span>`;
+    return line("🟥", t, items);
+  }).join("");
+  if (!goalLines && !redLines) return "";
+  const n = g.teams.reduce((acc, t) => acc + (t.goals?.length || 0), 0), r = redCount(g);
+  const summary = [n ? `⚽ ${n} goal${n > 1 ? "s" : ""}` : "", r ? `🟥 ${r} red${n ? "" : ` card${r > 1 ? "s" : ""}`}` : ""].filter(Boolean).join(" · ");
   return `<details class="scorers-box" data-scorers="${esc(g.id)}"${openScorers.has(g.id) ? " open" : ""}>
-    <summary>⚽ ${n} goal${n > 1 ? "s" : ""}</summary><div class="scorers">${lines}</div></details>`;
+    <summary>${summary}</summary><div class="scorers">${goalLines}${redLines}</div></details>`;
+}
+// fetch who was sent off in the given games and redraw their summaries
+async function loadReds(el, games) {
+  await Promise.all(games.filter(g => redCount(g) && !redsKnown(g)).map(async g => {
+    try { gameReds.set(g.id, redCardEvents(await gamecenter(g.id, statusInfo(g).kind !== "finished"))); } catch { return; }
+    const box = el.querySelector(`[data-scorers="${CSS.escape(g.id)}"]`);
+    if (box) box.outerHTML = scorersHtml(g);
+  }));
 }
 const openScorers = new Set(); // games whose goal summary was expanded (kept across refreshes, this page load only)
 document.addEventListener("toggle", e => { // toggle doesn't bubble: listen in the capture phase
@@ -1197,27 +1238,27 @@ function gameRow(g, opts = {}) {
   const [standout, standoutTitle] = derby ? [" derby", "Both teams are followed"] : top3 ? [" top3", "Both teams are in the top 3"] : ["", ""];
   const w = fmtWhen(g.start_time);
   const st = statusInfo(g);
-  const right = st.kind === "scheduled" ? "" :
-    (st.kind === "live" ? `<span class="badge live">${esc(st.label)}</span>` : `<span class="st">${esc(st.label)}</span>`) +
-    `<span class="result${st.kind === "live" ? " live" : ""}">${esc(scoreText(g))}</span>`;
+  const played = st.kind !== "scheduled" && !opts.noScore && Array.isArray(g.scores);
+  const scores = played ? g.scores.map(n => Math.round(n)) : [];
+  const lost = i => st.kind === "finished" && scores[i] < scores[1 - i];
+  const status = st.kind === "live" ? `<span class="badge live">${esc(opts.noScore ? "LIVE" : st.label)}</span>`
+    : st.kind === "scheduled" ? "" : `<span>${esc(st.label)}</span>`;
   const tv = tvFromGame(g);
   const note = rivalGame ? rivalNote(g, opts.compId) : "";
-  const team = t => {
-    const label = esc(t.short_name || t.name);
+  const team = (t, i) => {
     const pos = opts.compId && standingIndex.get(opts.compId)?.get(t.id);
     const posTxt = pos ? `<span class="tpos" title="${esc(pos.title)}">${pos.num}º · ${pos.pts} pts</span>` : "";
+    const reds = !opts.noScore && t.red_cards > 0 ? `<span class="reds" title="${t.red_cards} red card${t.red_cards > 1 ? "s" : ""}">${"🟥".repeat(t.red_cards)}</span>` : "";
     const through = opts.ko && g.to_qualify > 0 && g.teams[g.to_qualify - 1] === t ? `<span class="through" title="Goes through">✓</span>` : "";
-    return `<span class="t">${teamLogo(t.id, "sm")}${followed.has(t.id) ? `<strong>${label}</strong>` : label}${posTxt}${through}</span>`;
+    return `<span class="t${followed.has(t.id) ? " mine" : ""}${lost(i) ? " lost" : ""}">${teamLogo(t.id, "sm")}<span class="nm">${esc(t.short_name || t.name)}</span>${reds}${posTxt}${through}</span>`
+      + `<span class="sc${lost(i) ? " lost" : ""}">${played ? scores[i] : ""}</span>`;
   };
+  const details = [opts.compLine ? compLine(opts.compLine, g) : "", tv.length ? `<div class="tv">${esc(tv.join(", "))}</div>` : "",
+    note ? `<div class="meta">${esc(note)}</div>` : "", opts.scorers ? scorersHtml(g) : "", `<div class="badges">${opts.badges || ""}</div>`].join("");
   return `<div class="game-row ${isFollow ? "follow" : rivalGame ? "rival" : ""}${opts.showDay ? " with-day" : ""}${standout}"${standoutTitle ? ` title="${standoutTitle}"` : ""} ${isFollow ? `data-game="${esc(g.id)}"` : ""}>
-    <div class="when"><b>${w.time}</b>${opts.showDay ? w.day : ""}</div>
-    <div><a class="teams" href="${gameUrl(g)}" target="_blank" rel="noopener">${team(g.teams[0])}<span class="vs">vs</span>${team(g.teams[1])}</a>
-      ${opts.compLine ? compLine(opts.compLine, g) : ""}
-      ${tv.length ? `<div class="tv">${esc(tv.join(", "))}</div>` : ""}
-      ${note ? `<div class="meta">${esc(note)}</div>` : ""}
-      ${opts.scorers ? scorersHtml(g) : ""}
-      <div class="badges">${opts.badges || ""}</div></div>
-    <div class="score">${right}</div>
+    <div class="when"><b>${w.time}</b>${opts.showDay ? `<span>${w.day}</span>` : ""}${status}</div>
+    <a class="teams${st.kind === "live" ? " live" : ""}" href="${gameUrl(g)}" target="_blank" rel="noopener">${g.teams.map(team).join("")}</a>
+    <div class="details">${details}</div>
   </div>`;
 }
 
@@ -1311,10 +1352,9 @@ function renderNext() {
   const scroll = el.scrollTop;
   const byTime = sortOf("next") === "time";
   const cmp = byCompWeight();
-  const row = (lg, { g, gc }) => gameRow(gc?.status ? { ...g, status: gc.status, scores: gc.scores ?? g.scores,
-      game_time_to_display: gc.game_time_to_display ?? g.game_time_to_display,
-      game_time_status_to_display: gc.game_time_status_to_display ?? g.game_time_status_to_display } : g,
-    { badges: gc ? playerBadgesFor(g, gc) : "", compId: lg.id, compLine: byTime ? lg : null });
+  // no score or player badges here: today's matches have them in Matches by day, and later ones have no lineups yet
+  const row = (lg, { g, gc }) => gameRow(gc?.status ? { ...g, status: gc.status } : g,
+    { noScore: true, compId: lg.id, compLine: byTime ? lg : null });
   el.innerHTML = [...days].map(([day, { today, leagues }]) => {
     const groups = [...leagues.values()];
     const body = byTime
@@ -1379,6 +1419,7 @@ async function renderDay() {
       : `All your matches ${when} are finished.`}</div>`;
     if (sections.length && hiddenByFilter)
       el.insertAdjacentHTML("beforeend", `<div class="meta" style="margin-top:8px">${hiddenByFilter} ${dayShow() === "live" ? "other" : "finished"} match${hiddenByFilter > 1 ? "es" : ""} hidden.</div>`);
+    loadReds(el, timed.map(x => x.g));
     // fill in player availability for matches that have a watched player
     await Promise.all(playerGames.map(async g => {
       try {
