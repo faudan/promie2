@@ -48,7 +48,10 @@ window.TRACKER_CONFIG = {
                   "bac", "dij", "fhc", "fhd", "hgif",
                   "gbd", "fecb", "fjda", "fjf", "habg"],
 
-  // Auto-refresh interval in seconds while the page is visible (0 = off).
+  // Auto-refresh interval in seconds while the page is visible (0 = off). Each one only updates today's matches
+  // (scores, live minute, lineups of the ones about to start).
   refreshSeconds: 120,
+  // Every this many minutes the refresh reloads everything instead: team pages, standings, upcoming fixtures.
+  fullRefreshMinutes: 20,
 
 };

@@ -12,9 +12,9 @@ cross-origin requests). To use it from your phone on the same network you can se
 
 ## Configure
 
-**From the page:** use **Manage** to search for a team (or paste a promiedos team URL), then choose
+**From the page:** use **Manage** (⚙ on phones) to search for a team (or paste a promiedos team URL), then choose
 **+ Team** to follow the team, or **+ Player** to follow a player in it, with the team's squad as autocomplete.
-Followed teams appear in the "My teams" row and player-only teams in the "Players" row. Drag cards by
+Followed teams' cards open from 👥 in the header and player-only teams' from ★ (🏆 lists the competitions). Drag cards by
 their ⋮⋮ handle to reorder them, and use ▾ to collapse a card to just its next (or live) match.
 All of this is saved in that browser only.
 **Copy settings** gives you a `teams` block to paste into `config.js` so they stick everywhere.
@@ -25,16 +25,20 @@ device's list**. Card order and collapsed cards are saved per device and never b
 After a push, GitHub Pages can take a minute to deploy, and browsers may keep the old files for up to
 10 minutes, so reload again if you don't see the change.
 
-The **Competitions** chips at the top list every competition your teams are playing. Click one (or a
-competition name in a card's footer) to see its matchday (‹ › to move between rounds), standings, and top
-scorers and assists. National teams work like clubs: search "Argentina" in Manage.
+**Competitions** (🏆 in the header) lists every competition your teams are playing. Click one (or a
+competition name in a card's footer) to see its matchdays (pick one in the dropdown; it opens on the current one),
+standings, and top scorers and assists. The Team bar there shows one of your teams' whole run in that competition. National teams work like clubs: search "Argentina" in Manage.
 
-**Next matches** lists the upcoming matches of everything you follow, grouped by day and competition. It shows no
-scores or player badges (today's matches have those in Matches by day), only a LIVE marker while one is being played.
+**Next matches** lists the upcoming matches of everything you follow from tomorrow on, grouped by day and competition
+(today's are in Matches by day).
+
+The page refreshes itself every `refreshSeconds` (2 minutes) while visible, but only today's matches: scores, the live
+minute, lineups of the ones about to start. Team pages, standings and upcoming fixtures are reloaded every
+`fullRefreshMinutes` (20). In the header, ↻ updates today's matches now and ↻ All reloads everything. Which competition each upcoming match belongs to is remembered on the device.
 
 **Matches by day** can show all matches, hide the finished ones, or show only the ones being played right now.
 Followed players' badges show ⚽ for each goal, 🅰️ for each assist and 🟥 if sent off. A 🟥 next to a team name
-is a red card; the match summary (⚽ 2 goals · 🟥 1 red) lists the scorers and who was sent off, and when. Click a section title (Matches by day,
+is a red card; the ⚽/🟥 toggle under a match's time opens a summary that lists the scorers and who was sent off, and when. Click a section title (Matches by day,
 Next matches, Standings) to fold it; folded sections are remembered per device.
 
 **Standings**: pick one of your teams in the Team bar to see its standings (with "All" selected they are hidden). The dropdown switches between the competitions

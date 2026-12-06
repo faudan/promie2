@@ -34,6 +34,22 @@
   header h1 { font-size: 17px; margin: 0; }
   header .spacer { flex: 1; }
   header small { color: var(--muted); }
+  /* header icons that open the competitions / teams / players overlays */
+  .hdr-panels { display: flex; gap: 6px; margin-left: 6px; }
+  .hdr-btn { display: inline-flex; align-items: center; gap: 5px; border-radius: 999px; padding: 4px 10px; font-size: 15px; line-height: 1.2; }
+  .hdr-btn .n { font-size: 12px; font-weight: 700; color: var(--muted); }
+  .hdr-btn .n:empty { display: none; }
+  .hdr-btn[hidden] { display: none; }
+  @media (max-width: 640px) {
+    header { gap: 6px; padding: 10px 12px; }
+    header .title-text, header small { display: none; }
+    .hdr-panels { margin-left: 2px; gap: 4px; }
+    .hdr-btn { padding: 4px 7px; gap: 4px; }
+    header > button { padding-left: 9px; padding-right: 9px; }
+  }
+  header button { white-space: nowrap; }
+  #manage .m-ico { display: none; }
+  @media (max-width: 640px) { #manage .m-ico { display: inline; } #manage .m-txt { display: none; } }
   button { font: inherit; color: var(--text); background: var(--idle-bg); border: 1px solid var(--line);
            border-radius: 6px; padding: 4px 10px; cursor: pointer; }
   button:hover { border-color: var(--muted); }
@@ -122,19 +138,6 @@
   .pos-item + .pos-item { padding-left: 8px; border-left: 1px solid var(--line); }
   .pos-num { font-weight: 700; font-variant-numeric: tabular-nums; border-left: 3px solid transparent; padding-left: 4px; }
   /* section header bars for "My teams" / "Players": the whole bar toggles the section */
-  .sec-toggle { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 14px; margin: 0 0 12px;
-                background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 10px;
-                font-size: 15px; font-weight: 700; color: var(--text); text-align: left; box-shadow: var(--shadow); }
-  .sec-toggle:hover { border-color: var(--muted); border-left-color: var(--accent); background: var(--raised); }
-  .sec-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .sec-toggle .count { font-size: 12px; font-weight: 600; color: var(--muted); background: var(--chip); border-radius: 999px; padding: 1px 9px; }
-  .sec-toggle .count:empty { display: none; }
-  .sec-toggle .action { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
-  .sec-toggle .action::before { content: "Hide"; }
-  .sec-toggle .chev { display: inline-block; transition: transform .15s; }
-  section.folded .sec-toggle { margin-bottom: 0; }
-  section.folded .sec-toggle .action::before { content: "Show"; }
-  section.folded .sec-toggle .chev { transform: rotate(-90deg); }
   section.folded .team-cards { display: none; }
   /* Matches by day / Next matches / Standings: the title folds the section down to its header */
   .fold-btn { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; box-shadow: none;
@@ -336,27 +339,22 @@
 </head>
 <body>
 <header>
-  <h1>⚽ Fútbol Tracker</h1>
+  <h1>⚽<span class="title-text"> Fútbol Tracker</span></h1>
+  <nav class="hdr-panels">
+    <button class="hdr-btn" data-panel="comps-dlg" title="Competitions">🏆<span class="n" id="n-comps"></span></button>
+    <button class="hdr-btn" data-panel="teams-dlg" title="My teams">👥<span class="n" id="n-teams"></span></button>
+    <button class="hdr-btn" data-panel="players-dlg" title="Players" id="players-btn">★<span class="n" id="n-players"></span></button>
+  </nav>
   <span class="spacer"></span>
   <small id="updated"></small>
-  <button id="manage">Manage</button>
-  <button id="refresh" title="Reload all data">↻</button>
+  <button id="manage" title="Manage teams &amp; players"><span class="m-ico">⚙</span><span class="m-txt">Manage</span></button>
+  <button id="refresh-live" title="Update today's matches: scores, live minute, lineups">↻</button>
+  <button id="refresh" title="Reload everything: team pages, standings, upcoming fixtures">↻ All</button>
 </header>
 <main>
   <section class="wide config-banner" id="config-banner" hidden>
     <span><b>config.js has changed</b> since the team list was edited on this device, so this device is still showing its own list.</span>
     <span class="actions"><button class="primary" data-config="use">Use config.js</button><button data-config="keep">Keep this device's list</button></span>
-  </section>
-  <section class="wide bare" id="comp-section" hidden>
-    <div class="comp-bar" id="comp-bar"></div>
-  </section>
-  <section class="wide bare" id="teams-section">
-    <button class="sec-toggle" aria-expanded="true">My teams<span class="count"></span><span class="action"><span class="chev">▾</span></span></button>
-    <div id="teams" class="team-cards" data-section="team"></div>
-  </section>
-  <section class="wide bare" id="players-section">
-    <button class="sec-toggle" aria-expanded="true">Players<span class="count"></span><span class="action"><span class="chev">▾</span></span></button>
-    <div id="players" class="team-cards" data-section="player"></div>
   </section>
   <section class="wide bare" id="team-bar-section">
     <div class="rival-picker" id="rival-picker"></div>
@@ -407,6 +405,19 @@
   </div>
 </dialog>
 
+<!-- competitions, team cards and player cards: opened from the header icons -->
+<dialog id="comps-dlg" class="panel-dlg">
+  <div class="dlg-head"><h2>🏆 Competitions</h2><button class="icon" data-close title="Close">✕</button></div>
+  <div class="dlg-body"><div class="comp-bar" id="comp-bar"></div></div>
+</dialog>
+<dialog id="teams-dlg" class="wide-dlg panel-dlg">
+  <div class="dlg-head"><h2>👥 My teams</h2><button class="icon" data-close title="Close">✕</button></div>
+  <div class="dlg-body"><div id="teams" class="team-cards" data-section="team"></div></div>
+</dialog>
+<dialog id="players-dlg" class="wide-dlg panel-dlg">
+  <div class="dlg-head"><h2>★ Players</h2><button class="icon" data-close title="Close">✕</button></div>
+  <div class="dlg-body"><div id="players" class="team-cards" data-section="player"></div></div>
+</dialog>
 <dialog id="comp-dlg" class="wide-dlg">
   <div class="dlg-head"><h2 id="comp-title" style="display:flex;align-items:center;gap:8px"></h2><button class="icon" data-close title="Close">✕</button></div>
   <div class="dlg-body" id="comp-body"></div>
@@ -425,6 +436,7 @@ const STORE_FOLDED = "tracker.foldedSections.v1";
 const STORE_RIVAL_OF = "tracker.rivalOf.v1";
 const STORE_NEXT_DAYS = "tracker.nextDays.v1";
 const STORE_DAY_SHOW = "tracker.dayShow.v1"; // "all" | "unfinished" | "live"
+const STORE_GAME_LEAGUE = "tracker.gameLeague.v1"; // {game id: {id, name, stage, at}}: a fixture's competition never changes
 const STORE_SORT = "tracker.sort.v1"; // {day, next}: "comp" (grouped by competition) or "time"
 const STORE_INDEX = `tracker.teamIndex.v1:${(CFG.searchLeagues || []).join(",")}`; // rebuilt when the league list changes
 const INDEX_MAX_AGE = 7 * 864e5;
@@ -507,10 +519,19 @@ function cached(cache, key, load) {
   if (!cache.has(key)) cache.set(key, load().catch(e => { cache.delete(key); throw e; }));
   return cache.get(key);
 }
+// fresh = refetch, unless it was fetched in the last 30s (several views ask for the same live match per refresh)
+const gamecenterAt = new Map();
 function gamecenter(id, fresh = false) {
-  if (fresh) gamecenterCache.delete(id);
-  return cached(gamecenterCache, id, () => api(`/gamecenter/${id}`).then(d => d.game));
+  if (fresh && Date.now() - (gamecenterAt.get(id) || 0) > 30e3) gamecenterCache.delete(id);
+  return cached(gamecenterCache, id, () => { gamecenterAt.set(id, Date.now()); return api(`/gamecenter/${id}`).then(d => d.game); });
 }
+// a match whose data changes minute to minute: being played, or kicking off within 90 minutes (lineups come out ~1h before)
+const changingNow = g => {
+  const kind = statusInfo(g).kind;
+  if (kind === "finished") return false;
+  const start = parseStart(g.start_time);
+  return kind === "live" || !start || start - Date.now() < 90 * 60e3;
+};
 const leagueTables = id => cached(leagueCache, id, () => api(`/league/tables_and_fixtures/${id}`).then(d => { indexStandings(id, d); return d; }));
 
 // ---------- formatting ----------
@@ -556,7 +577,7 @@ function tvFromGamecenter(gc) {
   const row = (gc?.game_info || []).find(i => /tv/i.test(i.name));
   return row ? row.value.split(",").map(s => s.trim()).filter(Boolean) : [];
 }
-const tvFromGame = g => (g.tv_networks || []).map(n => n.name);
+const tvFromGame = g => (g.tv_networks || []).map(n => n.name?.trim()).filter(Boolean);
 
 // ---------- player availability ----------
 function samePlayer(a, b) { const x = norm(a), y = norm(b); return !!x && !!y && (x === y || x.includes(y) || y.includes(x)); }
@@ -632,13 +653,13 @@ function statusBadge(g) {
 }
 
 // ---------- team data: fixtures, player status and positions in the competitions they play ----------
-let todayGamesPromise = null;
-function todayGames() {
-  todayGamesPromise ??= api(`/games/${apiDate(new Date())}`)
-    .then(d => (d.leagues || []).flatMap(l => l.games || []))
-    .catch(() => []);
-  return todayGamesPromise;
+// today's feed, shared by the cards and the day view; reset on every refresh
+let todayFeedPromise = null;
+function todayFeed() {
+  todayFeedPromise ??= api(`/games/${apiDate(new Date())}`).catch(e => { todayFeedPromise = null; throw e; });
+  return todayFeedPromise;
 }
+const todayGames = () => todayFeed().then(d => (d.leagues || []).flatMap(l => l.games || [])).catch(() => []);
 
 const isRelegationTable = g => /promedio|descenso|relegation/i.test([g.name, ...(g.tables || []).map(t => t.name)].join(" "));
 const hasTeam = (table, id) => (table.rows || []).some(r => r.entity?.object?.id === id);
@@ -670,21 +691,24 @@ async function loadTeamData(t) {
   const todays = (await todayGames()).filter(g => g.teams.some(x => x.id === t.id) && !upcoming.some(u => u.g.id === g.id))
     .map(g => ({ g, homeAway: g.teams[0].id === t.id ? "L" : "V" }));
   const shown = CFG.upcomingPerTeam || 3;
-  // look a bit further ahead than what's shown, to learn which competitions the team is playing
-  const games = await Promise.all([...todays, ...upcoming].slice(0, Math.max(shown, 6)).map(async m => {
+  // look a bit further ahead than what's shown, to learn which competitions the team is playing. The shown matches
+  // need their gamecenter (TV, lineups); the others only their competition, which is remembered across page loads
+  const games = await Promise.all([...todays, ...upcoming].slice(0, Math.max(shown, 6)).map(async (m, i) => {
     let gc = null;
-    try { gc = await gamecenter(m.g.id); } catch { /* still show the fixture */ }
+    if (i < shown || !gameLeague.get(m.g.id)?.id) {
+      try { gc = await gamecenter(m.g.id); } catch { /* still show the fixture */ }
+    }
     return { ...m, gc };
   }));
+  for (const { g, gc } of games) if (gc?.league?.id) setGameLeague(g.id, { id: gc.league.id, name: gc.league.name, stage: gc.stage_round_name });
   // competitions = the ones in upcoming matches (main_league can be stale, e.g. a national team's last World Cup)
   const comps = new Map();
-  for (const { g, gc } of games) {
-    const l = gc?.league;
+  for (const { g } of games) {
+    const l = gameLeague.get(g.id);
     if (!l?.id) continue;
     if (!comps.has(l.id)) comps.set(l.id, { id: l.id, name: l.name });
     comps.get(l.id).round ??= g.stage_round_name;
   }
-  for (const { g, gc } of games) if (gc?.league?.id) gameLeague.set(g.id, { id: gc.league.id, name: gc.league.name, stage: gc.stage_round_name });
   // a club's domestic league counts even when its next matches are elsewhere (e.g. Racing with only a friendly
   // coming up); a national team's main_league (an old World Cup) is only the fallback when nothing else is known
   const ml = data.main_league;
@@ -870,7 +894,7 @@ document.addEventListener("click", e => {
   if (!b) return;
   const id = b.dataset.moreBar;
   expandedBars.has(id) ? expandedBars.delete(id) : expandedBars.add(id);
-  id === "comp-bar" ? renderCompBar() : id === "comp-teams" ? collapseCompTeams() : renderRivalPicker();
+  id === "comp-teams" ? collapseCompTeams() : renderRivalPicker();
 });
 
 function renderCompBar() {
@@ -880,11 +904,10 @@ function renderCompBar() {
   for (const lg of CFG.leagues || []) if (!comps.has(lg.id)) comps.set(lg.id, lg.name);
   const cmp = byCompWeight();
   const list = [...comps].sort(([a], [b]) => cmp(a, b));
-  document.getElementById("comp-section").hidden = !comps.size;
-  const bar = document.getElementById("comp-bar");
-  bar.innerHTML = `<span class="label">Competitions</span>` +
-    list.map(([id, name]) => `<button class="comp-chip" data-comp="${esc(id)}">${leagueLogo(id, "")}${esc(name)}</button>`).join("");
-  collapseBar(bar, ".comp-chip");
+  document.getElementById("n-comps").textContent = comps.size || "";
+  document.getElementById("comp-bar").innerHTML = list.map(([id, name]) =>
+    `<button class="comp-chip" data-comp="${esc(id)}">${leagueLogo(id, "")}${esc(name)}</button>`).join("")
+    || `<div class="muted">No competitions yet.</div>`;
 }
 
 function renderTeams() {
@@ -892,8 +915,9 @@ function renderTeams() {
   const shown = new Map([...document.querySelectorAll(".team-card[data-id]")].map(c => [c.dataset.id, c.outerHTML]));
   for (const el of cardsEls()) {
     const teams = [...followed.values()].filter(t => sectionOf(t) === el.dataset.section);
-    el.closest("section").hidden = !teams.length && el.dataset.section === "player";
-    el.closest("section").querySelector(".count").textContent = teams.length || "";
+    const player = el.dataset.section === "player";
+    if (player) document.getElementById("players-btn").hidden = !teams.length;
+    document.getElementById(player ? "n-players" : "n-teams").textContent = teams.length || "";
     el.innerHTML = teams.map(t => shown.get(t.id) || cardHtml(t, null)).join("")
       || `<div class="muted">No teams yet. Use “Manage” to add some.</div>`;
   }
@@ -901,15 +925,21 @@ function renderTeams() {
     teamData(t).catch(e => ({ error: e.message })).then(data => replaceCard(t, data))));
 }
 
-// fold / unfold the "My teams" and "Players" sections (and the match lists and standings), to get to what's below faster
+// fold / unfold the match lists and standings, to get to what's below faster
 function applyFolded() {
   const folded = storageGet(STORE_FOLDED) || [];
-  for (const sec of document.querySelectorAll("#teams-section, #players-section, section.foldable")) {
+  for (const sec of document.querySelectorAll("section.foldable")) {
     sec.classList.toggle("folded", folded.includes(sec.id));
-    sec.querySelector(".sec-toggle, .fold-btn").setAttribute("aria-expanded", String(!folded.includes(sec.id)));
+    sec.querySelector(".fold-btn").setAttribute("aria-expanded", String(!folded.includes(sec.id)));
   }
 }
-document.querySelectorAll(".sec-toggle, .fold-btn").forEach(b => b.addEventListener("click", () => {
+
+// header icons: competitions, team cards and player cards open as overlays (✕, Esc or a click outside closes them)
+document.querySelectorAll("[data-panel]").forEach(b => b.addEventListener("click", () => document.getElementById(b.dataset.panel).showModal()));
+document.querySelectorAll(".panel-dlg").forEach(d => d.addEventListener("click", e => {
+  if (e.target === d || e.target.closest("[data-close]")) d.close();
+}));
+document.querySelectorAll(".fold-btn").forEach(b => b.addEventListener("click", () => {
   const id = b.closest("section").id;
   const folded = storageGet(STORE_FOLDED) || [];
   storageSet(STORE_FOLDED, folded.includes(id) ? folded.filter(x => x !== id) : [...folded, id]);
@@ -1037,7 +1067,8 @@ function renderRivalPicker() {
       players.map(t => chip(t, shortName(t))).join("") : "");
   collapseBar(document.getElementById("rival-picker"), ".rival-chip");
   const hasTable = candidates.some(t => t.id === rivalOf);
-  document.getElementById("show-rivals-label").hidden = !hasTable;
+  // the day view's competing-teams toggle is about the team picked in the bar, so only with one picked
+  document.getElementById("show-rivals-label").hidden = !hasTable || !focusTeam;
   document.getElementById("rivals-btn").hidden = !hasTable;
   // standings only when a team is picked in the bar ("All" hides them)
   document.getElementById("standings-section").hidden = !focusTeam;
@@ -1060,7 +1091,10 @@ document.getElementById("rival-picker").addEventListener("click", e => {
   focusTeam = !id || id === focusTeam ? null : id;
   renderNext();
   if (focusTeam && focusTeam !== rivalOf) { storageSet(STORE_RIVAL_OF, focusTeam); refreshRivalViews(); }
-  else renderRivalPicker();
+  else {
+    renderRivalPicker();
+    if (document.getElementById("show-rivals").checked) renderDay(); // add or drop the competing teams' matches
+  }
 });
 // competing teams' fixtures (the current round around the selected team): hidden on every page load
 const rivalsBtn = document.getElementById("rivals-btn");
@@ -1334,7 +1368,18 @@ const shownByDayFilter = g => {
 // Covers the chosen range (2 weeks / 1 month). A team's "next" list has no competition, so games past the
 // ones loaded for its card get it from their gamecenter, fetched once and kept across auto-refreshes.
 const NEXT_RANGES = [[14, "2 weeks"], [30, "1 month"]];
-const gameLeague = new Map(); // game id -> {id, name, stage}; not cleared on refresh, a fixture's competition doesn't change
+// game id -> {id, name, stage}: never cleared, a fixture's competition doesn't change. Kept on the device (entries
+// not seen for 4 months are dropped) so page loads don't have to open every upcoming match again to learn it.
+const gameLeague = new Map(Object.entries(storageGet(STORE_GAME_LEAGUE) || {})
+  .filter(([, v]) => v?.id && Date.now() - (v.at || 0) < 120 * 864e5));
+let gameLeagueSave = null;
+function setGameLeague(id, lg) {
+  gameLeague.set(id, lg);
+  if (!lg.id) return; // "Other" (the lookup failed) is only kept for this page load
+  lg.at = Date.now(); // last seen
+  clearTimeout(gameLeagueSave);
+  gameLeagueSave = setTimeout(() => storageSet(STORE_GAME_LEAGUE, Object.fromEntries([...gameLeague].filter(([, v]) => v.id))), 1000);
+}
 const gameLeagueLoading = new Set();
 const nextDays = () => { const v = +storageGet(STORE_NEXT_DAYS); return NEXT_RANGES.some(([d]) => d === v) ? v : CFG.nextMatchesDays ?? 14; };
 
@@ -1344,8 +1389,8 @@ async function loadGameLeagues(ids, then) {
   queue.forEach(id => gameLeagueLoading.add(id));
   const worker = async () => {
     for (let id; (id = queue.shift());) {
-      try { const gc = await gamecenter(id), l = gc.league; gameLeague.set(id, l?.id ? { id: l.id, name: l.name, stage: gc.stage_round_name } : { id: "", name: "Other" }); }
-      catch { gameLeague.set(id, { id: "", name: "Other" }); }
+      try { const gc = await gamecenter(id), l = gc.league; setGameLeague(id, l?.id ? { id: l.id, name: l.name, stage: gc.stage_round_name } : { id: "", name: "Other" }); }
+      catch { setGameLeague(id, { id: "", name: "Other" }); }
       gameLeagueLoading.delete(id);
     }
   };
@@ -1363,7 +1408,8 @@ function renderNext() {
   for (const d of loaded) for (const m of [...d.upcoming, ...d.next]) { // the ones with gamecenter come first and win
     const start = parseStart(m.g.start_time);
     if (byId.has(m.g.id) || statusInfo(m.gc || m.g).kind === "finished" || (start && start >= limit)) continue;
-    if (m.gc?.league?.id) gameLeague.set(m.g.id, { id: m.gc.league.id, name: m.gc.league.name, stage: m.gc.stage_round_name });
+    if (fmtWhen(m.g.start_time).diff === 0) continue; // today's matches are in Matches by day
+    if (m.gc?.league?.id) setGameLeague(m.g.id, { id: m.gc.league.id, name: m.gc.league.name, stage: m.gc.stage_round_name });
     byId.set(m.g.id, { ...m, start });
   }
   const list = [...byId.values()].sort((a, b) => (a.start || 0) - (b.start || 0));
@@ -1416,9 +1462,9 @@ async function renderDay() {
   const d = new Date(); d.setDate(d.getDate() + dayOffset);
   document.getElementById("day-label").textContent =
     `${dayOffset === 0 ? "Today" : DAYS[d.getDay()]} ${pad(d.getDate())}/${pad(d.getMonth() + 1)}`;
-  const withRivals = !!rivalOf && document.getElementById("show-rivals").checked;
+  const withRivals = !!focusTeam && !!rivalOf && document.getElementById("show-rivals").checked;
   try {
-    const data = await api(`/games/${apiDate(d)}`);
+    const data = dayOffset === 0 ? await todayFeed() : await api(`/games/${apiDate(d)}`);
     const shownLeagues = (data.leagues || []).filter(lg => (lg.games || []).some(g => g.teams.some(t => followed.has(t.id) || (withRivals && isRival(t.id, lg.id)))));
     // cup games have no stage in the day feed: get it from their gamecenter (once, kept across refreshes)
     const noStage = shownLeagues.flatMap(lg => lg.games).filter(g => g.teams.some(t => followed.has(t.id) || (withRivals && isRival(t.id)))).filter(g => !g.stage_round_name && !gameLeague.has(g.id)).map(g => g.id);
@@ -1453,7 +1499,7 @@ async function renderDay() {
     // fill in player availability for matches that have a watched player
     await Promise.all(playerGames.map(async g => {
       try {
-        const gc = await gamecenter(g.id, statusInfo(g).kind !== "finished");
+        const gc = await gamecenter(g.id, changingNow(g));
         const slot = el.querySelector(`[data-game="${CSS.escape(g.id)}"] .badges`);
         if (slot) slot.innerHTML = playerBadgesFor(g, gc);
       } catch { /* badge just stays empty */ }
@@ -1915,17 +1961,47 @@ dlg.addEventListener("close", () => {
 });
 
 // ---------- wiring ----------
+// Two refresh speeds: every refreshSeconds only what changes minute to minute (today's feed, the matches being played
+// or about to start, and the cards showing them); everything (team pages, standings, fixtures) every fullRefreshMinutes.
+let lastFullLoad = 0;
+// "Updated 13:06" (hidden on phones, where it's in the ↻ button's tooltip instead)
+const updatedStamp = () => {
+  const n = new Date(), text = `Updated ${pad(n.getHours())}:${pad(n.getMinutes())}`;
+  document.getElementById("updated").textContent = text;
+  document.getElementById("refresh-live").title = `${text}. Update today's matches: scores, live minute, lineups`;
+};
+
 async function loadAll() {
+  lastFullLoad = Date.now();
   document.getElementById("updated").textContent = "Updating…";
   for (const c of [gamecenterCache, leagueCache, teamDataCache, roundCache]) c.clear();
-  todayGamesPromise = null;
+  todayFeedPromise = null;
   const teamsDone = renderTeams();
   renderNext();
   // the day view shows right away; standings and rival highlighting follow once team positions are known
   await Promise.all([teamsDone, renderDay()]);
   await refreshRivalViews();
-  const n = new Date();
-  document.getElementById("updated").textContent = `Updated ${pad(n.getHours())}:${pad(n.getMinutes())}`;
+  updatedStamp();
+}
+
+async function refreshLive() {
+  document.getElementById("updated").textContent = "Updating…";
+  todayFeedPromise = null;
+  const today = new Map((await todayGames()).map(g => [g.id, g]));
+  // cards: update their matches of today that are live, about to start, or were still unfinished last time
+  await Promise.all([...followed.values()].map(async t => {
+    const d = resolvedTeamData.get(t.id);
+    if (!d) return;
+    const moving = d.upcoming.filter(m => today.has(m.g.id) && changingNow(m.gc || m.g));
+    if (!moving.length) return;
+    await Promise.all(moving.map(async m => {
+      m.g = { ...m.g, ...today.get(m.g.id) };
+      try { m.gc = await gamecenter(m.g.id, true); } catch { /* keep the previous one */ }
+    }));
+    replaceCard(t, d);
+  }));
+  await renderDay();
+  updatedStamp();
 }
 
 document.getElementById("config-banner").addEventListener("click", e => {
@@ -1947,7 +2023,11 @@ document.querySelectorAll(".day-nav [data-shift]").forEach(b => b.addEventListen
   renderDay();
 }));
 document.getElementById("refresh").addEventListener("click", loadAll);
-if (CFG.refreshSeconds > 0) setInterval(() => { if (!document.hidden && !dlg.open && !compDlg.open) loadAll(); }, CFG.refreshSeconds * 1000);
+document.getElementById("refresh-live").addEventListener("click", refreshLive);
+if (CFG.refreshSeconds > 0) setInterval(() => {
+  if (document.hidden || dlg.open || compDlg.open) return;
+  Date.now() - lastFullLoad >= (CFG.fullRefreshMinutes ?? 20) * 60e3 ? loadAll() : refreshLive();
+}, CFG.refreshSeconds * 1000);
 loadAll();
 </script>
 </body>
