@@ -145,6 +145,9 @@
   .fold-btn { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; box-shadow: none;
               font: inherit; color: inherit; text-transform: inherit; letter-spacing: inherit; cursor: pointer; }
   .fold-btn:hover { color: var(--text); background: none; }
+  section.foldable > h2 { cursor: pointer; user-select: none; }
+  section.foldable > h2:hover .fold-btn { color: var(--text); }
+  section.foldable > h2 .controls { cursor: auto; }
   .fold-btn .chev { display: inline-block; transition: transform .15s; }
   section.foldable.folded > :not(h2), section.foldable.folded h2 .controls { display: none; }
   section.foldable.folded h2 { margin-bottom: 0; }
@@ -181,8 +184,12 @@
 
   /* ----- lists ----- */
   .day-nav { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
-  .day-nav .label { font-weight: 600; min-width: 120px; text-align: center; }
-  .day-nav label { margin-left: auto; color: var(--muted); display: flex; gap: 5px; align-items: center; }
+  .day-nav .label { font-weight: 600; margin: 0 4px; white-space: nowrap; }
+  .day-nav [data-shift] { padding-left: 8px; padding-right: 8px; }
+  .day-nav label { color: var(--muted); display: flex; gap: 5px; align-items: center; }
+  /* Hide finished + the competing teams checkbox, at the right of the date row (wrapping under it on phones) */
+  .day-nav .day-opts { display: contents; }
+  .day-nav #hide-finished, .day-nav #show-rivals-label { margin-left: auto; }
   /* scoreboard layout: kick-off/status on the left, one line per team with its score at the end, details below */
   .game-row { display: grid; grid-template-columns: 54px minmax(0, 1fr); gap: 2px 14px; align-items: center;
               padding: 9px 8px; border-radius: 8px; }
@@ -267,6 +274,12 @@
                  border: 1px solid var(--line); background: var(--card); color: var(--muted); cursor: pointer; white-space: nowrap; }
   .chip-toggle[aria-pressed="true"] { background: var(--chip); color: var(--text); font-weight: 700; border-color: var(--muted); }
   .chip-toggle[aria-pressed="true"]::before { content: "✓ "; }
+  @media (max-width: 640px) {
+    .chip-toggle { padding: 2px 8px; }
+    .chip-toggle[aria-pressed="true"]::before { content: none; }
+    .day-nav { gap: 5px; }
+    .day-nav .label { margin: 0 2px; }
+  }
   .comp-line a { display: contents; color: inherit; }
   /* on phones the team and competition bars show only their first chips, with a toggle for the rest */
   .more-btn { display: none; border-radius: 999px; padding: 3px 11px; font-size: 12.5px; color: var(--muted); }
@@ -279,7 +292,7 @@
   .seg button { font: inherit; font-size: 12.5px; text-transform: none; letter-spacing: 0; border: 0; border-radius: 0;
                 background: none; color: var(--muted); padding: 2px 9px; cursor: pointer; white-space: nowrap; }
   .seg button + button { border-left: 1px solid var(--line); }
-  @media (max-width: 640px) { .seg .ico { display: none; } }
+  @media (max-width: 640px) { .seg .ico { display: none; } .seg button { padding: 2px 7px; } }
   .seg button[aria-pressed="true"] { background: var(--chip); color: var(--text); font-weight: 700; }
   select { font: inherit; font-size: 12.5px; text-transform: none; letter-spacing: 0; color: var(--text);
            background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 2px 6px; }
@@ -287,6 +300,7 @@
   .league-name .stage { font-weight: 500; text-transform: none; letter-spacing: 0; }
   .next-day { font-weight: 700; font-size: 13.5px; margin: 16px 0 2px; padding-bottom: 4px; border-bottom: 1px solid var(--line); }
   .next-day:first-child { margin-top: 0; }
+  .more-days { display: block; width: 100%; margin-top: 12px; padding: 7px 10px; font-weight: 600; text-align: center; }
   .next-day.today { color: var(--accent); }
   .next-day + .league-name { margin-top: 6px; }
   .st-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 4px 0 10px; }
@@ -380,18 +394,21 @@
     <div class="rival-picker" id="rival-picker"></div>
   </section>
   <section class="foldable" id="day-section">
-    <h2 class="with-control"><button class="fold-btn" aria-expanded="true"><span class="chev">▾</span>Matches by day</button><span class="controls"><button id="hide-finished" class="chip-toggle" aria-pressed="false" title="Hide matches that ended over an hour ago">Hide finished</button><span id="day-sort" class="seg" role="group" title="How to order the matches"></span></span></h2>
+    <h2 class="with-control"><button class="fold-btn" aria-expanded="true"><span class="chev">▾</span>Matches by day</button><span class="controls"><span id="day-sort" class="seg" role="group" title="How to order the matches"></span></span></h2>
     <div class="day-nav">
       <button data-shift="-1">←</button>
-      <button data-shift="0">Today</button>
+      <button data-shift="0" title="Go to today" aria-label="Today">📅</button>
       <button data-shift="1">→</button>
       <span class="label" id="day-label"></span>
-      <label id="show-rivals-label"><input type="checkbox" id="show-rivals"> <span>Display competing teams fixtures</span></label>
+      <span class="day-opts">
+        <button id="hide-finished" class="chip-toggle" aria-pressed="false" title="Hide matches that ended over an hour ago">Hide finished</button>
+        <label id="show-rivals-label" hidden><input type="checkbox" id="show-rivals"> <span>Display competing teams fixtures</span></label>
+      </span>
     </div>
     <div id="day"><span class="muted">Loading…</span></div>
   </section>
   <section class="foldable" id="next-section">
-    <h2 class="with-control"><button class="fold-btn" aria-expanded="true"><span class="chev">▾</span>Next matches</button><span class="controls"><span id="next-sort" class="seg" role="group" title="How to order the matches"></span><select id="next-range" title="How far ahead to look"></select></span></h2>
+    <h2 class="with-control"><button class="fold-btn" aria-expanded="true"><span class="chev">▾</span>Next matches</button><span class="controls"><span id="next-sort" class="seg" role="group" title="How to order the matches"></span></span></h2>
     <div id="next"><span class="muted">Loading…</span></div>
   </section>
   <section class="wide foldable" id="standings-section" hidden>
@@ -454,7 +471,6 @@ const STORE_TEAMS = "tracker.teams.v2";    // {base, teams}: only written by edi
 const STORE_LAYOUT = "tracker.layout.v1";  // {order: [ids], expanded: [ids]}: card order, and cards opened (they start collapsed)
 const STORE_FOLDED = "tracker.foldedSections.v1";
 const STORE_RIVAL_OF = "tracker.rivalOf.v1";
-const STORE_NEXT_DAYS = "tracker.nextDays.v1";
 const STORE_DAY_SHOW = "tracker.dayShow.v1"; // "all" | "unfinished" (Hide finished on); older "live" counts as on
 const STORE_FINISHED_AT = "tracker.finishedAt.v1"; // {game id: ms}: when a match was first seen finished
 const STORE_DISMISSED = "tracker.dismissed.v1";    // {game id: ms}: finished matches hidden with ✕
@@ -961,8 +977,11 @@ document.querySelectorAll("[data-panel]").forEach(b => b.addEventListener("click
 document.querySelectorAll(".panel-dlg").forEach(d => d.addEventListener("click", e => {
   if (e.target === d || e.target.closest("[data-close]")) d.close();
 }));
-document.querySelectorAll(".fold-btn").forEach(b => b.addEventListener("click", () => {
-  const id = b.closest("section").id;
+// the whole title row folds the section, except the controls in it (filters, sort toggle)
+document.querySelectorAll("section.foldable > h2").forEach(h => h.addEventListener("click", e => {
+  // composedPath, not e.target.closest: the sort toggle redraws its buttons on click, so the target is detached by now
+  if (e.composedPath().some(n => n.classList?.contains("controls"))) return;
+  const id = h.closest("section").id;
   const folded = storageGet(STORE_FOLDED) || [];
   storageSet(STORE_FOLDED, folded.includes(id) ? folded.filter(x => x !== id) : [...folded, id]);
   applyFolded();
@@ -1454,7 +1473,6 @@ document.addEventListener("click", e => {
 // ---------- Next matches: upcoming matches of all followed teams, by day and competition ----------
 // Covers the chosen range (2 weeks / 1 month). A team's "next" list has no competition, so games past the
 // ones loaded for its card get it from their gamecenter, fetched once and kept across auto-refreshes.
-const NEXT_RANGES = [[14, "2 weeks"], [30, "1 month"]];
 // game id -> {id, name, stage}: never cleared, a fixture's competition doesn't change. Kept on the device (entries
 // not seen for 4 months are dropped) so page loads don't have to open every upcoming match again to learn it.
 const gameLeague = new Map(Object.entries(storageGet(STORE_GAME_LEAGUE) || {})
@@ -1468,7 +1486,10 @@ function setGameLeague(id, lg) {
   gameLeagueSave = setTimeout(() => storageSet(STORE_GAME_LEAGUE, Object.fromEntries([...gameLeague].filter(([, v]) => v.id))), 1000);
 }
 const gameLeagueLoading = new Set();
-const nextDays = () => { const v = +storageGet(STORE_NEXT_DAYS); return NEXT_RANGES.some(([d]) => d === v) ? v : CFG.nextMatchesDays ?? 14; };
+// the next nextMatchesDays (10) days; "Show more" extends it for this page load
+const NEXT_STEP = 10;
+let nextExtraDays = 0;
+const nextDays = () => (CFG.nextMatchesDays ?? NEXT_STEP) + nextExtraDays;
 
 async function loadGameLeagues(ids, then) {
   const queue = ids.filter(id => !gameLeagueLoading.has(id));
@@ -1492,10 +1513,12 @@ function renderNext() {
   if (!loaded.length) { el.innerHTML = `<span class="muted">${teams.length ? "Loading…" : "No teams yet."}</span>`; return; }
   const limit = new Date(); limit.setHours(0, 0, 0, 0); limit.setDate(limit.getDate() + nextDays() + 1);
   const byId = new Map();
+  let later = null; // first match past the range, for the "Show more" button
   for (const d of loaded) for (const m of [...d.upcoming, ...d.next]) { // the ones with gamecenter come first and win
     const start = parseStart(m.g.start_time);
-    if (byId.has(m.g.id) || statusInfo(m.gc || m.g).kind === "finished" || (start && start >= limit)) continue;
+    if (byId.has(m.g.id) || statusInfo(m.gc || m.g).kind === "finished") continue;
     if (fmtWhen(m.g.start_time).diff === 0) continue; // today's matches are in Matches by day
+    if (start && start >= limit) { if (!later || start < later) later = start; continue; }
     if (m.gc?.league?.id) setGameLeague(m.g.id, { id: m.gc.league.id, name: m.gc.league.name, stage: m.gc.stage_round_name });
     byId.set(m.g.id, { ...m, start });
   }
@@ -1527,7 +1550,12 @@ function renderNext() {
           .map(({ lg, games }) => leagueHeader(lg, games.map(m => m.g)) + games.map(m => row(lg, m)).join("")).join("");
     return `<div class="next-day${today ? " today" : ""}">${esc(day)}</div>` + body;
   }).join("")
-    || `<div class="muted">No upcoming matches in the next ${esc(NEXT_RANGES.find(([d]) => d === nextDays())?.[1] || nextDays() + " days")}.</div>`;
+    || `<div class="muted">No matches in the next ${nextDays()} days.</div>`;
+  if (later) {
+    const w = fmtWhen(apiDate(later) + " 00:00");
+    el.insertAdjacentHTML("beforeend", `<button class="more-days" data-more-days="${Math.ceil((later - limit) / 864e5) + 1}">
+      Show ${NEXT_STEP} more days <span class="meta">· next match ${esc(w.day)}</span></button>`);
+  }
   if (pending) el.insertAdjacentHTML("beforeend", `<div class="meta" style="margin-top:8px">Loading ${pending} more team${pending > 1 ? "s" : ""}…</div>`);
   el.scrollTop = scroll;
   if (missing.length) loadGameLeagues(missing, renderNext);
@@ -1538,10 +1566,13 @@ function renderNext() {
 }
 const standingsLoading = new Set();
 
-const nextRangeSel = document.getElementById("next-range");
-nextRangeSel.innerHTML = NEXT_RANGES.map(([d, label]) => `<option value="${d}">${label}</option>`).join("");
-nextRangeSel.value = String(nextDays());
-nextRangeSel.addEventListener("change", () => { storageSet(STORE_NEXT_DAYS, +nextRangeSel.value); renderNext(); });
+// extend by 10 days, or as far as the next match if that's further away
+document.getElementById("next").addEventListener("click", e => {
+  const b = e.target.closest("[data-more-days]");
+  if (!b) return;
+  nextExtraDays += Math.max(NEXT_STEP, +b.dataset.moreDays);
+  renderNext();
+});
 
 // ---------- Day view ----------
 async function renderDay() {
@@ -2018,7 +2049,6 @@ document.getElementById("m-export").addEventListener("click", () => {
     app: "futbol-tracker", version: 1, exported: new Date().toISOString(),
     teams: [...followed.values()].map(normalizeTeam),
     layout: storageGet(STORE_LAYOUT), foldedSections: storageGet(STORE_FOLDED), rivalOf: storageGet(STORE_RIVAL_OF),
-    nextDays: storageGet(STORE_NEXT_DAYS),
   };
   const url = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" }));
   const a = Object.assign(document.createElement("a"), { href: url, download: `futbol-tracker-settings-${apiDate(new Date())}.json` });
@@ -2043,7 +2073,6 @@ importInput.addEventListener("change", async () => {
   if (backup.layout) storageSet(STORE_LAYOUT, backup.layout);
   if (Array.isArray(backup.foldedSections)) storageSet(STORE_FOLDED, backup.foldedSections);
   if (backup.rivalOf !== undefined) storageSet(STORE_RIVAL_OF, backup.rivalOf);
-  if (backup.nextDays != null) storageSet(STORE_NEXT_DAYS, backup.nextDays);
   location.reload();
 });
 

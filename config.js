@@ -28,8 +28,8 @@ window.TRACKER_CONFIG = {
   // How many upcoming matches to list per team.
   upcomingPerTeam: 3,
 
-  // Default range of the "Next matches" section: 14 (2 weeks) or 30 (1 month). Its dropdown overrides it per device.
-  nextMatchesDays: 14,
+  // How many days ahead "Next matches" shows; its "Show 10 more days" button extends it until the page reloads.
+  nextMatchesDays: 10,
 
   // Which tables to use for these leagues in Standings, a team's footer and its rivals, e.g. River: its Clausura group and the Tabla Anual.
   //   tables: which tables to show. "current" = the tournament in progress (first group on

@@ -62,8 +62,8 @@ matchday or stage (e.g. "Premier League · Fecha 10", "Copa de la liga · Cuarta
 - `teams`: default teams to follow. The id comes from the promiedos URL (`/team/river-plate/igi` → `igi`).
   Add `players: ["Name", ...]` to show whether that player starts, is on the bench, or is out (injured/suspended).
   Add `followTeam: false` when you only follow the team for its players.
-- `nextMatchesDays`: default range of the "Next matches" section, 14 (2 weeks) or 30 (1 month). The dropdown
-  at the top right of the section changes it on that device.
+- `nextMatchesDays`: how many days ahead "Next matches" shows (10). The **Show 10 more days** button at the end of
+  the list extends it (as far as the next match, if that is further away) until the page reloads.
 - `leagues`: which tables to use for a league. `tables: ["current", "Tabla Anual"]`, where `current` is the
   tournament in progress. These are the tables shown in Standings and used for a team's positions and rivals.
 - `rivals.points`: a team's rivals are the teams within this many points above or below it in each table
