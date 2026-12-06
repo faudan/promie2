@@ -248,12 +248,23 @@
                  text-transform: uppercase; letter-spacing: .03em; }
   .league-name:first-child { margin-top: 0; }
   h2.with-control { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  h2.with-control .controls { margin-left: auto; display: flex; gap: 6px; }
+  h2.with-control .controls { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
   .comp-line { display: flex; align-items: center; gap: 5px; margin-top: 2px; }
   /* in a match row (lists sorted by time) the competition heads the card, across both columns */
   .game-row > .comp-line { grid-column: 1 / -1; margin: 0 0 4px; }
   /* and the TV channels close it, bottom right */
-  .game-row > .tv { grid-column: 1 / -1; text-align: right; margin-top: 8px; font-size: 11px; }
+  .game-row > .row-foot { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+  .row-foot .tv { margin-left: auto; text-align: right; font-size: 11px; }
+  /* a finished match on its way out of the day view (Hide finished on) */
+  .game-row.lingering > :not(.row-foot) { opacity: .6; }
+  .row-foot .dismiss { flex: none; font-size: 11.5px; font-weight: 600; color: var(--muted); background: var(--chip); border: 0;
+                       border-radius: 999px; padding: 2px 9px; cursor: pointer; }
+  .row-foot .dismiss:hover { color: var(--text); }
+  /* on/off chip (Hide finished) */
+  .chip-toggle { font: inherit; font-size: 12.5px; text-transform: none; letter-spacing: 0; border-radius: 999px; padding: 2px 10px;
+                 border: 1px solid var(--line); background: var(--card); color: var(--muted); cursor: pointer; white-space: nowrap; }
+  .chip-toggle[aria-pressed="true"] { background: var(--chip); color: var(--text); font-weight: 700; border-color: var(--muted); }
+  .chip-toggle[aria-pressed="true"]::before { content: "✓ "; }
   .comp-line a { display: contents; color: inherit; }
   /* on phones the team and competition bars show only their first chips, with a toggle for the rest */
   .more-btn { display: none; border-radius: 999px; padding: 3px 11px; font-size: 12.5px; color: var(--muted); }
@@ -261,6 +272,13 @@
     .collapsible:not(.expanded) > .extra { display: none; }
     .collapsible .more-btn { display: inline-flex; }
   }
+  /* segmented toggle (By competition | By time) */
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; background: var(--card); }
+  .seg button { font: inherit; font-size: 12.5px; text-transform: none; letter-spacing: 0; border: 0; border-radius: 0;
+                background: none; color: var(--muted); padding: 2px 9px; cursor: pointer; white-space: nowrap; }
+  .seg button + button { border-left: 1px solid var(--line); }
+  @media (max-width: 640px) { .seg .ico { display: none; } }
+  .seg button[aria-pressed="true"] { background: var(--chip); color: var(--text); font-weight: 700; }
   select { font: inherit; font-size: 12.5px; text-transform: none; letter-spacing: 0; color: var(--text);
            background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 2px 6px; }
   #next { max-height: min(70vh, 640px); overflow-y: auto; margin-right: -6px; padding-right: 6px; }
@@ -360,7 +378,7 @@
     <div class="rival-picker" id="rival-picker"></div>
   </section>
   <section class="foldable" id="day-section">
-    <h2 class="with-control"><button class="fold-btn" aria-expanded="true"><span class="chev">▾</span>Matches by day</button><span class="controls"><select id="day-show" title="Which matches to show"></select><select id="day-sort" class="sort-sel" title="How to order the matches"></select></span></h2>
+    <h2 class="with-control"><button class="fold-btn" aria-expanded="true"><span class="chev">▾</span>Matches by day</button><span class="controls"><button id="hide-finished" class="chip-toggle" aria-pressed="false" title="Hide matches that ended over an hour ago">Hide finished</button><span id="day-sort" class="seg" role="group" title="How to order the matches"></span></span></h2>
     <div class="day-nav">
       <button data-shift="-1">←</button>
       <button data-shift="0">Today</button>
@@ -371,7 +389,7 @@
     <div id="day"><span class="muted">Loading…</span></div>
   </section>
   <section class="foldable" id="next-section">
-    <h2 class="with-control"><button class="fold-btn" aria-expanded="true"><span class="chev">▾</span>Next matches</button><span class="controls"><select id="next-sort" class="sort-sel" title="How to order the matches"></select><select id="next-range" title="How far ahead to look"></select></span></h2>
+    <h2 class="with-control"><button class="fold-btn" aria-expanded="true"><span class="chev">▾</span>Next matches</button><span class="controls"><span id="next-sort" class="seg" role="group" title="How to order the matches"></span><select id="next-range" title="How far ahead to look"></select></span></h2>
     <div id="next"><span class="muted">Loading…</span></div>
   </section>
   <section class="wide foldable" id="standings-section" hidden>
@@ -435,7 +453,9 @@ const STORE_LAYOUT = "tracker.layout.v1";  // {order: [ids], expanded: [ids]}: c
 const STORE_FOLDED = "tracker.foldedSections.v1";
 const STORE_RIVAL_OF = "tracker.rivalOf.v1";
 const STORE_NEXT_DAYS = "tracker.nextDays.v1";
-const STORE_DAY_SHOW = "tracker.dayShow.v1"; // "all" | "unfinished" | "live"
+const STORE_DAY_SHOW = "tracker.dayShow.v1"; // "all" | "unfinished" (Hide finished on); older "live" counts as on
+const STORE_FINISHED_AT = "tracker.finishedAt.v1"; // {game id: ms}: when a match was first seen finished
+const STORE_DISMISSED = "tracker.dismissed.v1";    // {game id: ms}: finished matches hidden with ✕
 const STORE_GAME_LEAGUE = "tracker.gameLeague.v1"; // {game id: {id, name, stage, at}}: a fixture's competition never changes
 const STORE_SORT = "tracker.sort.v1"; // {day, next}: "comp" (grouped by competition) or "time"
 const STORE_INDEX = `tracker.teamIndex.v1:${(CFG.searchLeagues || []).join(",")}`; // rebuilt when the league list changes
@@ -678,7 +698,7 @@ async function teamPositions(teamId, comps) {
       tables = g ? g.tables.filter(t => hasTeam(t.table, teamId)).map(t => ({ title: g.tables.length > 1 ? t.name : "", table: t.table })) : [];
     }
     return {
-      ...c, name: data.league?.name || c.name,
+      ...c, name: data.league?.name || c.name, bracket: data.brackets || null,
       rows: tables.map(({ title, table }) => ({ title, table, row: table.rows.find(r => r.entity?.object?.id === teamId) })),
     };
   }));
@@ -1030,7 +1050,27 @@ function indexStandings(id, data) {
 // Rivals = teams within CFG.rivals.points points (above or below) of the selected team, in every table it is in
 // (the same tables its card footer shows, e.g. River: its Clausura group and the Tabla Anual).
 const pointsOf = row => +(row.values?.find(v => v.key === "Points")?.value || 0);
-const rivalCandidates = () => [...followed.values()].filter(t => resolvedTeamData.get(t.id)?.positions?.some(p => p.rows.length));
+const rivalCandidates = () => [...followed.values()].filter(t => resolvedTeamData.get(t.id)?.positions?.some(p => p.rows.length || bracketRivals(p.bracket, t.id)));
+
+// Knockout counterpart of "within N points": the teams of the other tie in the team's half of the bracket, the ones
+// it could face next. promiedos lists each stage's ties in bracket order (ties 0 and 1 feed the next stage's tie 0,
+// 2 and 3 its tie 1...). Returns {stage, next, decided, teams, games} or null (not in it, knocked out, or in the final).
+function bracketRivals(bracket, teamId) {
+  const stages = bracket?.stages || [];
+  for (let s = stages.length - 1; s >= 0; s--) {
+    const ties = stages[s].groups || [];
+    const i = ties.findIndex(g => (g.participants || []).some(p => p.id === teamId));
+    if (i < 0) continue; // not in this stage (yet): look at the one before
+    const tie = ties[i];
+    if (tie.winner > 0 && tie.participants[tie.winner - 1]?.id !== teamId) return null; // knocked out
+    const other = ties[i ^ 1];
+    if (s === stages.length - 1 || !other) return null; // the final, or no pairing
+    const decided = other.winner > 0;
+    const teams = (decided ? [other.participants[other.winner - 1]] : other.participants || []).filter(p => p?.id);
+    return teams.length ? { stage: stages[s].name, next: stages[s + 1].name, decided, teams, games: [...tie.games || [], ...other.games || []] } : null;
+  }
+  return null;
+}
 
 function computeRivals() {
   rivals = new Map();
@@ -1042,6 +1082,14 @@ function computeRivals() {
       if (!o || o.id === rivalOf || Math.abs(diff) > range) continue;
       const entry = rivals.get(o.id) || { name: o.name, reasons: [] };
       entry.reasons.push({ comp: p.id, text: `${r.num}º ${title || p.name} (${diff > 0 ? "+" : diff < 0 ? "−" : "±"}${Math.abs(diff)} pts)` });
+      rivals.set(o.id, entry);
+    }
+  }
+  for (const p of resolvedTeamData.get(rivalOf)?.positions || []) {
+    const ko = bracketRivals(p.bracket, rivalOf);
+    for (const o of ko?.teams || []) {
+      const entry = rivals.get(o.id) || { name: o.name, reasons: [] };
+      entry.reasons.push({ comp: p.id, text: `${ko.decided ? "" : "possible "}${ko.next} opponent` });
       rivals.set(o.id, entry);
     }
   }
@@ -1219,9 +1267,14 @@ document.getElementById("standings").addEventListener("change", e => {
 });
 
 const isRival = (teamId, compId) => !!rivals.get(teamId)?.reasons.some(r => !compId || r.comp === compId);
+// "Central, Boca Jrs.: possible Final opponent" (teams with the same reasons share one note)
 function rivalNote(g, compId) {
-  return g.teams.filter(t => isRival(t.id, compId))
-    .map(t => `${t.short_name || t.name}: ${rivals.get(t.id).reasons.filter(r => !compId || r.comp === compId).map(r => r.text).join(", ")}`).join(" · ");
+  const byText = new Map();
+  for (const t of g.teams.filter(t => isRival(t.id, compId))) {
+    const text = rivals.get(t.id).reasons.filter(r => !compId || r.comp === compId).map(r => r.text).join(", ");
+    byText.set(text, [...byText.get(text) || [], t.short_name || t.name]);
+  }
+  return [...byText].map(([text, names]) => `${names.join(", ")}: ${text}`).join(" · ");
 }
 
 // Red cards of a game from its gamecenter timeline (type 5 = straight red, 6 = second yellow), as one list per team.
@@ -1316,13 +1369,15 @@ function gameRow(g, opts = {}) {
       + `<span class="sc${lost(i) ? " lost" : ""}">${played ? scores[i] : ""}</span>`;
   };
   const details = [note ? `<div class="meta">${esc(note)}</div>` : "", opts.scorers ? scorersHtml(g) : "", `<div class="badges">${opts.badges || ""}</div>`].join("");
-  return `<div class="game-row ${isFollow ? "follow" : rivalGame ? "rival" : ""}${opts.showDay ? " with-day" : ""}${standout}"${standoutTitle ? ` title="${standoutTitle}"` : ""} ${isFollow ? `data-game="${esc(g.id)}"` : ""}>
+  return `<div class="game-row ${isFollow ? "follow" : rivalGame ? "rival" : ""}${opts.showDay ? " with-day" : ""}${opts.linger > 0 ? " lingering" : ""}${standout}"${standoutTitle ? ` title="${standoutTitle}"` : ""} ${isFollow ? `data-game="${esc(g.id)}"` : ""}>
     ${opts.compLine ? compLine(opts.compLine, g) : opts.roundLabel ? `<div class="meta comp-line">${esc(opts.roundLabel)}</div>` : ""}
     <div class="when"><b>${w.time}</b>${opts.showDay ? `<span>${w.day}</span>` : ""}${status}</div>
     <a class="teams${st.kind === "live" ? " live" : ""}" href="${gameUrl(g)}" target="_blank" rel="noopener">${g.teams.map(team).join("")}</a>
     ${opts.scorers && scorersToggle(g) ? `<div class="sum-cell">${scorersToggle(g)}</div>` : ""}
     <div class="details">${details}</div>
-    ${tv.length ? `<div class="tv">${esc(tv.join(", "))}</div>` : ""}
+    ${tv.length || opts.linger > 0 ? `<div class="row-foot">${opts.linger > 0
+      ? `<button class="dismiss" data-dismiss="${esc(g.id)}" title="Hide this match now">Hides in ${opts.linger}' ✕</button>` : ""}
+      ${tv.length ? `<span class="tv">${esc(tv.join(", "))}</span>` : ""}</div>` : ""}
   </div>`;
 }
 
@@ -1343,26 +1398,56 @@ function compLine(lg, g) {
 }
 
 // sort mode of a match list ("day" or "next"): "comp" = grouped by competition, "time" = one list by kick-off
-const SORTS = [["comp", "By competition"], ["time", "By time"]];
+// shown as a two-way segmented toggle
+const SORTS = [["comp", `<span class="ico">🏆 </span>Competition`, "Grouped by competition"], ["time", `<span class="ico">🕐 </span>Time`, "One list by kick-off time"]];
 const sortOf = list => (storageGet(STORE_SORT) || {})[list] === "time" ? "time" : "comp";
 for (const [list, sel, render] of [["day", "day-sort", () => renderDay()], ["next", "next-sort", () => renderNext()]]) {
   const el = document.getElementById(sel);
-  el.innerHTML = SORTS.map(([v, label]) => `<option value="${v}">${label}</option>`).join("");
-  el.value = sortOf(list);
-  el.addEventListener("change", () => { storageSet(STORE_SORT, { ...(storageGet(STORE_SORT) || {}), [list]: el.value }); render(); });
+  const paint = () => el.innerHTML = SORTS.map(([v, label, title]) =>
+    `<button data-sort="${v}" aria-pressed="${sortOf(list) === v}" title="${title}">${label}</button>`).join("");
+  paint();
+  el.addEventListener("click", e => {
+    const b = e.target.closest("[data-sort]");
+    if (!b || b.dataset.sort === sortOf(list)) return;
+    storageSet(STORE_SORT, { ...(storageGet(STORE_SORT) || {}), [list]: b.dataset.sort });
+    paint();
+    render();
+  });
 }
 
-// which matches the day view shows: all, all but the finished ones, or only the ones being played now
-const DAY_SHOWS = [["all", "All matches"], ["unfinished", "Hide finished"], ["live", "Live now"]];
-const dayShow = () => DAY_SHOWS.some(([v]) => v === storageGet(STORE_DAY_SHOW)) ? storageGet(STORE_DAY_SHOW) : "all";
-const dayShowSel = document.getElementById("day-show");
-dayShowSel.innerHTML = DAY_SHOWS.map(([v, label]) => `<option value="${v}">${label}</option>`).join("");
-dayShowSel.value = dayShow();
-dayShowSel.addEventListener("change", () => { storageSet(STORE_DAY_SHOW, dayShowSel.value); renderDay(); });
-const shownByDayFilter = g => {
-  const kind = statusInfo(g).kind, show = dayShow();
-  return show === "live" ? kind === "live" : show === "unfinished" ? kind !== "finished" : true;
-};
+// "Hide finished": finished matches leave the day view an hour after they end (dimmed meanwhile, with a ✕ to hide
+// them right away). promiedos has no end time, so it's when this page first saw the match finished, or, for matches
+// already over when the page loaded, kick-off + 2h. Both lists are kept on the device for 2 days.
+const LINGER_MS = 60 * 60e3;
+const hideFinished = () => ["unfinished", "live"].includes(storageGet(STORE_DAY_SHOW));
+const hideBtn = document.getElementById("hide-finished");
+hideBtn.setAttribute("aria-pressed", hideFinished());
+hideBtn.addEventListener("click", () => {
+  storageSet(STORE_DAY_SHOW, hideFinished() ? "all" : "unfinished");
+  hideBtn.setAttribute("aria-pressed", hideFinished());
+  renderDay();
+});
+const freshEntries = key => Object.fromEntries(Object.entries(storageGet(key) || {}).filter(([, t]) => Date.now() - t < 2 * 864e5));
+const finishedAt = freshEntries(STORE_FINISHED_AT), dismissed = freshEntries(STORE_DISMISSED);
+const seenUnfinished = new Set(); // matches this page saw before they ended
+function endOf(g) {
+  if (statusInfo(g).kind !== "finished") { seenUnfinished.add(g.id); return null; }
+  if (!finishedAt[g.id]) {
+    finishedAt[g.id] = seenUnfinished.has(g.id) ? Date.now() : (parseStart(g.start_time)?.getTime() || Date.now()) + 2 * 3600e3;
+    storageSet(STORE_FINISHED_AT, finishedAt);
+  }
+  return finishedAt[g.id];
+}
+// minutes left before a finished match hides (null: not finished, or the filter is off)
+const lingerLeft = g => { const end = endOf(g); return end && hideFinished() ? Math.min(60, Math.ceil((end + LINGER_MS - Date.now()) / 60e3)) : null; };
+const shownByDayFilter = g => { const left = lingerLeft(g); return left == null || (left > 0 && !dismissed[g.id]); };
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-dismiss]");
+  if (!b) return;
+  dismissed[b.dataset.dismiss] = Date.now();
+  storageSet(STORE_DISMISSED, dismissed);
+  renderDay();
+});
 
 // ---------- Next matches: upcoming matches of all followed teams, by day and competition ----------
 // Covers the chosen range (2 weeks / 1 month). A team's "next" list has no competition, so games past the
@@ -1484,17 +1569,15 @@ async function renderDay() {
       games.sort((a, b) => (parseStart(a.start_time) || 0) - (parseStart(b.start_time) || 0));
       games.forEach(g => { if (g.teams.some(t => followed.get(t.id)?.players.length)) playerGames.push(g); });
       games.forEach(g => timed.push({ g, lg }));
-      sections.push(leagueHeader(lg, games) + games.map(g => gameRow(g, { compId: lg.id, scorers: true })).join(""));
+      sections.push(leagueHeader(lg, games) + games.map(g => gameRow(g, { compId: lg.id, scorers: true, linger: lingerLeft(g) })).join(""));
     }
     if (sortOf("day") === "time")
       sections.splice(0, sections.length, timed.sort((a, b) => (parseStart(a.g.start_time) || 0) - (parseStart(b.g.start_time) || 0))
-        .map(({ g, lg }) => gameRow(g, { compId: lg.id, scorers: true, compLine: lg })).join(""));
+        .map(({ g, lg }) => gameRow(g, { compId: lg.id, scorers: true, compLine: lg, linger: lingerLeft(g) })).join(""));
     const when = dayOffset === 0 ? "today" : "this day";
-    el.innerHTML = sections.join("") || `<div class="muted">${!hiddenByFilter ? `Nothing of yours ${when}.`
-      : dayShow() === "live" ? `None of your ${hiddenByFilter} match${hiddenByFilter > 1 ? "es" : ""} ${when} ${hiddenByFilter > 1 ? "are" : "is"} being played right now.`
-      : `All your matches ${when} are finished.`}</div>`;
+    el.innerHTML = sections.join("") || `<div class="muted">${!hiddenByFilter ? `Nothing of yours ${when}.` : `All your matches ${when} are finished.`}</div>`;
     if (sections.length && hiddenByFilter)
-      el.insertAdjacentHTML("beforeend", `<div class="meta" style="margin-top:8px">${hiddenByFilter} ${dayShow() === "live" ? "other" : "finished"} match${hiddenByFilter > 1 ? "es" : ""} hidden.</div>`);
+      el.insertAdjacentHTML("beforeend", `<div class="meta" style="margin-top:8px">${hiddenByFilter} finished match${hiddenByFilter > 1 ? "es" : ""} hidden.</div>`);
     loadReds(el, timed.map(x => x.g));
     // fill in player availability for matches that have a watched player
     await Promise.all(playerGames.map(async g => {
@@ -1520,6 +1603,7 @@ async function renderRound() {
   }
   const range = CFG.rivals?.points ?? 3;
   const comps = (resolvedTeamData.get(team.id)?.positions || []).filter(p => p.rows.length);
+  const shown = new Set(); // game ids already listed, so a knockout tie that is also the current round shows once
   const blocks = await Promise.all(comps.map(async p => {
     let data;
     try { data = await leagueTables(p.id); } catch (e) { return `<div class="err">${esc(e.message)}</div>`; }
@@ -1528,12 +1612,23 @@ async function renderRound() {
     if (!current) return "";
     const games = current.games.filter(g => g.teams.some(t => t.id === team.id || isRival(t.id, p.id)))
       .sort((a, b) => (parseStart(a.start_time) || 0) - (parseStart(b.start_time) || 0));
+    games.forEach(g => shown.add(g.id));
     return `<div class="league-name"><a href="#" data-comp="${esc(p.id)}" style="display:contents">${leagueLogo(p.id)}${esc(p.name)}</a> · ${esc(current.name)}</div>` +
       (games.map(g => gameRow(g, { showDay: true, compId: p.id })).join("") || `<div class="muted">No rival matches this round.</div>`);
   }));
+  // knockouts: the team's tie and the other one in its half of the bracket
+  for (const p of resolvedTeamData.get(team.id)?.positions || []) {
+    const ko = bracketRivals(p.bracket, team.id);
+    if (!ko) continue;
+    const games = ko.games.filter(g => !shown.has(g.id)).sort((a, b) => (parseStart(a.start_time) || 0) - (parseStart(b.start_time) || 0));
+    if (!games.length) continue;
+    blocks.push(`<div class="league-name"><a href="#" data-comp="${esc(p.id)}" style="display:contents">${leagueLogo(p.id)}${esc(p.name)}</a> · ${esc(ko.stage)}</div>` +
+      games.map(g => gameRow(g, { showDay: true, compId: p.id, ko: true })).join(""));
+  }
   if (followed.get(rivalOf) !== team) return; // selection changed while loading
-  el.innerHTML = `<div class="rival-sub">Teams within ${range} points (above or below) of ${esc(team.name)} in each table it's in.</div>` +
-    (blocks.join("") || `<span class="muted">No tables for ${esc(team.name)}.</span>`);
+  el.innerHTML = `<div class="rival-sub">Teams within ${range} points (above or below) of ${esc(team.name)} in each table it's in,
+    and in knockouts the teams it could face in the next round.</div>` +
+    (blocks.join("") || `<span class="muted">No tables or knockout rounds for ${esc(team.name)}.</span>`);
 }
 
 // ---------- Competition view: matchday | standings | top scorers & assists ----------

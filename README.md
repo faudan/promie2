@@ -36,7 +36,9 @@ The page refreshes itself every `refreshSeconds` (2 minutes) while visible, but 
 minute, lineups of the ones about to start. Team pages, standings and upcoming fixtures are reloaded every
 `fullRefreshMinutes` (20). In the header, ↻ updates today's matches now and ↻ All reloads everything. Which competition each upcoming match belongs to is remembered on the device.
 
-**Matches by day** can show all matches, hide the finished ones, or show only the ones being played right now.
+**Matches by day**: the **Hide finished** chip hides finished matches an hour after they end (dimmed until then,
+with "Hides in 40' ✕" to hide one right away). **Competition | Time** switches between grouping by competition and one
+list by kick-off time (Next matches has the same toggle).
 Followed players' badges show ⚽ for each goal, 🅰️ for each assist and 🟥 if sent off. A 🟥 next to a team name
 is a red card; the ⚽/🟥 toggle under a match's time opens a summary that lists the scorers and who was sent off, and when. Click a section title (Matches by day,
 Next matches, Standings) to fold it; folded sections are remembered per device.
@@ -46,7 +48,8 @@ it's playing (its league first, then e.g. Champions League or a cup, taken from 
 matches). Cups show their knockout rounds instead (pick a round; the latest one your team plays in opens
 first, ✓ marks who went through); competitions with a league phase show them below the tables once the
 knockout rounds are listed. **Show competing teams fixtures** below lists the current round of the teams within
-`rivals.points` points of it (above or below). Those teams are also highlighted in the tables, and the day view's "Display
+`rivals.points` points of it (above or below), and in knockout stages the teams of the other tie in its half of the
+bracket (the ones it could face next, e.g. "possible Final opponent"). Those teams are also highlighted in the tables, and the day view's "Display
 competing teams fixtures" toggle (off on every page load) adds their matches, with the points difference.
 Match rows show each team's position and points in that competition, and competition headers show the
 matchday or stage (e.g. "Premier League · Fecha 10", "Copa de la liga · Cuarta Ronda").
