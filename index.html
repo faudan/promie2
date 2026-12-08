@@ -1073,22 +1073,31 @@ function indexStandings(id, data) {
 const pointsOf = row => +(row.values?.find(v => v.key === "Points")?.value || 0);
 const rivalCandidates = () => [...followed.values()].filter(t => resolvedTeamData.get(t.id)?.positions?.some(p => p.rows.length || bracketRivals(p.bracket, t.id)));
 
-// Knockout counterpart of "within N points": the teams of the other tie in the team's half of the bracket, the ones
-// it could face next. promiedos lists each stage's ties in bracket order (ties 0 and 1 feed the next stage's tie 0,
-// 2 and 3 its tie 1...). Returns {stage, next, decided, teams, games} or null (not in it, knocked out, or in the final).
+// Knockout counterpart of "within N points": the teams the team could face next. promiedos lists each stage's ties
+// in bracket order (ties 0 and 1 feed the next stage's tie 0, 2 and 3 its tie 1...), so that's the other tie in its
+// half of the bracket; or, once it is through to a stage whose opponent is still "A confirmar", the tie that will
+// provide that opponent. Returns {stage, next, decided, teams, games} or null (not in it, knocked out, final set).
 function bracketRivals(bracket, teamId) {
   const stages = bracket?.stages || [];
+  const known = p => typeof p?.id === "string" && p.id !== "-1"; // placeholders ("A confirmar") have id -1
+  const tieOf = s => (stages[s]?.groups || []).findIndex(g => (g.participants || []).some(p => p.id === teamId));
+  const rivalsFrom = (other, own, stage, next) => {
+    const decided = other.winner > 0;
+    const teams = (decided ? [other.participants[other.winner - 1]] : other.participants || []).filter(known);
+    return teams.length ? { stage, next, decided, teams, games: [...own.games || [], ...other.games || []] } : null;
+  };
   for (let s = stages.length - 1; s >= 0; s--) {
-    const ties = stages[s].groups || [];
-    const i = ties.findIndex(g => (g.participants || []).some(p => p.id === teamId));
+    const ties = stages[s].groups || [], i = tieOf(s);
     if (i < 0) continue; // not in this stage (yet): look at the one before
     const tie = ties[i];
     if (tie.winner > 0 && tie.participants[tie.winner - 1]?.id !== teamId) return null; // knocked out
-    const other = ties[i ^ 1];
-    if (s === stages.length - 1 || !other) return null; // the final, or no pairing
-    const decided = other.winner > 0;
-    const teams = (decided ? [other.participants[other.winner - 1]] : other.participants || []).filter(p => p?.id);
-    return teams.length ? { stage: stages[s].name, next: stages[s + 1].name, decided, teams, games: [...tie.games || [], ...other.games || []] } : null;
+    // through to this stage but the opponent isn't known yet: it's the winner of the other tie feeding this one
+    if (s > 0 && !(tie.participants || []).some(p => known(p) && p.id !== teamId)) {
+      const prev = stages[s - 1].groups || [], j = tieOf(s - 1);
+      if (j >= 0 && prev[j ^ 1]) return rivalsFrom(prev[j ^ 1], prev[j], stages[s - 1].name, stages[s].name);
+    }
+    if (s === stages.length - 1 || !ties[i ^ 1]) return null; // the final (opponent set), or no pairing
+    return rivalsFrom(ties[i ^ 1], tie, stages[s].name, stages[s + 1].name);
   }
   return null;
 }
