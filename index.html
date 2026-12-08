@@ -1162,7 +1162,7 @@ document.getElementById("rival-picker").addEventListener("click", e => {
   if (focusTeam && focusTeam !== rivalOf) { storageSet(STORE_RIVAL_OF, focusTeam); refreshRivalViews(); }
   else {
     renderRivalPicker();
-    if (document.getElementById("show-rivals").checked) renderDay(); // add or drop the competing teams' matches
+    renderDay(); // add or drop competing teams' notes and matches
   }
 });
 // competing teams' fixtures (the current round around the selected team): hidden on every page load
@@ -1287,16 +1287,8 @@ document.getElementById("standings").addEventListener("change", e => {
   renderStandings();
 });
 
-const isRival = (teamId, compId) => !!rivals.get(teamId)?.reasons.some(r => !compId || r.comp === compId);
-// "Central, Boca Jrs.: possible Final opponent" (teams with the same reasons share one note)
-function rivalNote(g, compId) {
-  const byText = new Map();
-  for (const t of g.teams.filter(t => isRival(t.id, compId))) {
-    const text = rivals.get(t.id).reasons.filter(r => !compId || r.comp === compId).map(r => r.text).join(", ");
-    byText.set(text, [...byText.get(text) || [], t.short_name || t.name]);
-  }
-  return [...byText].map(([text, names]) => `${names.join(", ")}: ${text}`).join(" · ");
-}
+// competing teams only mean something with a team picked in the bar: with "All" no row is marked or annotated
+const isRival = (teamId, compId) => !!focusTeam && !!rivals.get(teamId)?.reasons.some(r => !compId || r.comp === compId);
 
 // Red cards of a game from its gamecenter timeline (type 5 = straight red, 6 = second yellow), as one list per team.
 // The day feed only has a count per team, so names and minutes are fetched for games that have any.
@@ -1380,7 +1372,6 @@ function gameRow(g, opts = {}) {
   const status = st.kind === "live" ? `<span class="badge live">${esc(opts.noScore ? "LIVE" : st.label)}</span>`
     : st.kind === "scheduled" ? "" : `<span class="badge ${st.kind === "finished" ? "done" : "other"}">${esc(st.label)}</span>`;
   const tv = tvFromGame(g);
-  const note = rivalGame ? rivalNote(g, opts.compId) : "";
   const team = (t, i) => {
     const pos = opts.compId && standingIndex.get(opts.compId)?.get(t.id);
     const posTxt = pos ? `<span class="tpos" title="${esc(pos.title)}">${pos.num}º · ${pos.pts} pts</span>` : "";
@@ -1389,7 +1380,7 @@ function gameRow(g, opts = {}) {
     return `<span class="t${followed.has(t.id) ? " mine" : ""}${lost(i) ? " lost" : ""}">${teamLogo(t.id, "sm")}<span class="nm">${esc(t.short_name || t.name)}</span>${reds}${posTxt}${through}</span>`
       + `<span class="sc${lost(i) ? " lost" : ""}">${played ? scores[i] : ""}</span>`;
   };
-  const details = [note ? `<div class="meta">${esc(note)}</div>` : "", opts.scorers ? scorersHtml(g) : "", `<div class="badges">${opts.badges || ""}</div>`].join("");
+  const details = [opts.scorers ? scorersHtml(g) : "", `<div class="badges">${opts.badges || ""}</div>`].join("");
   return `<div class="game-row ${isFollow ? "follow" : rivalGame ? "rival" : ""}${opts.showDay ? " with-day" : ""}${opts.linger > 0 ? " lingering" : ""}${standout}"${standoutTitle ? ` title="${standoutTitle}"` : ""} ${isFollow ? `data-game="${esc(g.id)}"` : ""}>
     ${opts.compLine ? compLine(opts.compLine, g) : opts.roundLabel ? `<div class="meta comp-line">${esc(opts.roundLabel)}</div>` : ""}
     <div class="when"><b>${w.time}</b>${opts.showDay ? `<span>${w.day}</span>` : ""}${status}</div>
