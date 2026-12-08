@@ -49,7 +49,8 @@ matches). Cups show their knockout rounds instead (pick a round; the latest one 
 first, ✓ marks who went through); competitions with a league phase show them below the tables once the
 knockout rounds are listed. **Show competing teams fixtures** below lists the current round of the teams within
 `rivals.points` points of it (above or below), and in knockout stages the teams of the other tie in its half of the
-bracket (the ones it could face next). Those teams are also highlighted in the tables, and the day view's "Display
+bracket (the ones it could face next). Looking at a past day in Matches by day, the knockout part follows the bracket
+as it stood that day. Those teams are also highlighted in the tables, and the day view's "Display
 competing teams fixtures" toggle (off on every page load, shown only with a team picked) adds their matches.
 Match rows show each team's position and points in that competition, and competition headers show the
 matchday or stage (e.g. "Premier League · Fecha 10", "Copa de la liga · Cuarta Ronda").

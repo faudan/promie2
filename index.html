@@ -1102,8 +1102,11 @@ function bracketRivals(bracket, teamId) {
   return null;
 }
 
-function computeRivals() {
-  rivals = new Map();
+// rivals of the selected team. asOf (a Date) rebuilds knockout brackets as they stood then, for past days in the
+// day view; tables are always the current ones (promiedos has no past standings).
+function computeRivals() { rivals = rivalsAsOf(null); }
+function rivalsAsOf(asOf) {
+  const rivals = new Map();
   const range = CFG.rivals?.points ?? 3;
   for (const p of resolvedTeamData.get(rivalOf)?.positions || []) for (const { title, table, row } of p.rows) {
     for (const r of table.rows || []) {
@@ -1116,13 +1119,30 @@ function computeRivals() {
     }
   }
   for (const p of resolvedTeamData.get(rivalOf)?.positions || []) {
-    const ko = bracketRivals(p.bracket, rivalOf);
+    const ko = bracketRivals(asOf ? bracketAsOf(p.bracket, asOf) : p.bracket, rivalOf);
     for (const o of ko?.teams || []) {
       const entry = rivals.get(o.id) || { name: o.name, reasons: [] };
       entry.reasons.push({ comp: p.id, text: `${ko.decided ? "" : "possible "}${ko.next} opponent` });
       rivals.set(o.id, entry);
     }
   }
+  return rivals;
+}
+
+// The bracket as it stood at `asOf`: a tie is decided only if all its matches kicked off before then, and a team
+// is in a later stage only if the tie that sent it there was decided by then (otherwise its slot is "A confirmar").
+function bracketAsOf(bracket, asOf) {
+  if (!bracket?.stages) return bracket;
+  const decided = t => t.winner > 0 && (t.games || []).length > 0 && t.games.every(g => (parseStart(g.start_time) ?? Infinity) < asOf);
+  const tbd = { name: "A confirmar", short_name: "A confirmar", id: -1 };
+  return { ...bracket, stages: bracket.stages.map((st, s) => ({ ...st, groups: (st.groups || []).map((t, i) => {
+    const feeders = s ? [bracket.stages[s - 1].groups?.[2 * i], bracket.stages[s - 1].groups?.[2 * i + 1]] : [];
+    const participants = (t.participants || []).map(p => {
+      const feed = feeders.find(f => f?.participants?.some(q => q.id === p?.id));
+      return !feed || decided(feed) ? p : tbd;
+    });
+    return { ...t, participants, winner: decided(t) ? t.winner : -1 };
+  }) })) };
 }
 
 function renderRivalPicker() {
@@ -1297,7 +1317,7 @@ document.getElementById("standings").addEventListener("change", e => {
 });
 
 // competing teams only mean something with a team picked in the bar: with "All" no row is marked or annotated
-const isRival = (teamId, compId) => !!focusTeam && !!rivals.get(teamId)?.reasons.some(r => !compId || r.comp === compId);
+const isRival = (teamId, compId, map = rivals) => !!focusTeam && !!map.get(teamId)?.reasons.some(r => !compId || r.comp === compId);
 
 // Red cards of a game from its gamecenter timeline (type 5 = straight red, 6 = second yellow), as one list per team.
 // The day feed only has a count per team, so names and minutes are fetched for games that have any.
@@ -1369,7 +1389,7 @@ document.addEventListener("click", e => {
 
 function gameRow(g, opts = {}) {
   const isFollow = g.teams.some(t => followed.has(t.id));
-  const rivalGame = g.teams.some(t => isRival(t.id, opts.compId));
+  const rivalGame = g.teams.some(t => isRival(t.id, opts.compId, opts.rivals));
   const derby = g.teams.length === 2 && g.teams.every(t => followed.has(t.id));
   const top3 = !!opts.compId && g.teams.length === 2 && g.teams.every(t => (standingIndex.get(opts.compId)?.get(t.id)?.num ?? 99) <= 3);
   const [standout, standoutTitle] = derby ? [" derby", "Both teams are followed"] : top3 ? [" top3", "Both teams are in the top 3"] : ["", ""];
@@ -1581,11 +1601,15 @@ async function renderDay() {
   document.getElementById("day-label").textContent =
     `${dayOffset === 0 ? "Today" : DAYS[d.getDay()]} ${pad(d.getDate())}/${pad(d.getMonth() + 1)}`;
   const withRivals = !!focusTeam && !!rivalOf && document.getElementById("show-rivals").checked;
+  // past days: knockout competing teams as the bracket stood that morning (e.g. a tie that was still to decide
+  // the picked team's next opponent then, even if it's settled now)
+  const dayStart = new Date(d); dayStart.setHours(0, 0, 0, 0);
+  const dayRivals = dayOffset < 0 ? rivalsAsOf(dayStart) : rivals;
   try {
     const data = dayOffset === 0 ? await todayFeed() : await api(`/games/${apiDate(d)}`);
-    const shownLeagues = (data.leagues || []).filter(lg => (lg.games || []).some(g => g.teams.some(t => followed.has(t.id) || (withRivals && isRival(t.id, lg.id)))));
+    const shownLeagues = (data.leagues || []).filter(lg => (lg.games || []).some(g => g.teams.some(t => followed.has(t.id) || (withRivals && isRival(t.id, lg.id, dayRivals)))));
     // cup games have no stage in the day feed: get it from their gamecenter (once, kept across refreshes)
-    const noStage = shownLeagues.flatMap(lg => lg.games).filter(g => g.teams.some(t => followed.has(t.id) || (withRivals && isRival(t.id)))).filter(g => !g.stage_round_name && !gameLeague.has(g.id)).map(g => g.id);
+    const noStage = shownLeagues.flatMap(lg => lg.games).filter(g => g.teams.some(t => followed.has(t.id) || (withRivals && isRival(t.id, undefined, dayRivals)))).filter(g => !g.stage_round_name && !gameLeague.has(g.id)).map(g => g.id);
     await Promise.all([...shownLeagues.map(lg => leagueTables(lg.id).catch(() => standingIndex.set(lg.id, new Map()))),
       loadGameLeagues(noStage, () => {})]);
     const sections = [];
@@ -1594,7 +1618,7 @@ async function renderDay() {
     let hiddenByFilter = 0;
     const cmp = byCompWeight();
     for (const lg of [...data.leagues || []].sort((a, b) => cmp(a.id, b.id))) {
-      const games = (lg.games || []).filter(g => g.teams.some(t => followed.has(t.id) || (withRivals && isRival(t.id, lg.id))));
+      const games = (lg.games || []).filter(g => g.teams.some(t => followed.has(t.id) || (withRivals && isRival(t.id, lg.id, dayRivals))));
       const allGames = games.length;
       games.splice(0, games.length, ...games.filter(shownByDayFilter));
       hiddenByFilter += allGames - games.length;
@@ -1602,11 +1626,11 @@ async function renderDay() {
       games.sort((a, b) => (parseStart(a.start_time) || 0) - (parseStart(b.start_time) || 0));
       games.forEach(g => { if (g.teams.some(t => followed.get(t.id)?.players.length)) playerGames.push(g); });
       games.forEach(g => timed.push({ g, lg }));
-      sections.push(leagueHeader(lg, games) + games.map(g => gameRow(g, { compId: lg.id, scorers: true, linger: lingerLeft(g) })).join(""));
+      sections.push(leagueHeader(lg, games) + games.map(g => gameRow(g, { compId: lg.id, scorers: true, linger: lingerLeft(g), rivals: dayRivals })).join(""));
     }
     if (sortOf("day") === "time")
       sections.splice(0, sections.length, timed.sort((a, b) => (parseStart(a.g.start_time) || 0) - (parseStart(b.g.start_time) || 0))
-        .map(({ g, lg }) => gameRow(g, { compId: lg.id, scorers: true, compLine: lg, linger: lingerLeft(g) })).join(""));
+        .map(({ g, lg }) => gameRow(g, { compId: lg.id, scorers: true, compLine: lg, linger: lingerLeft(g), rivals: dayRivals })).join(""));
     const when = dayOffset === 0 ? "today" : "this day";
     el.innerHTML = sections.join("") || `<div class="muted">${!hiddenByFilter ? `Nothing of yours ${when}.` : `All your matches ${when} are finished.`}</div>`;
     if (sections.length && hiddenByFilter)
