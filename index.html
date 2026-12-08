@@ -188,8 +188,10 @@
   .day-nav [data-shift] { padding-left: 8px; padding-right: 8px; }
   .day-nav label { color: var(--muted); display: flex; gap: 5px; align-items: center; }
   /* Hide finished + the competing teams checkbox, at the right of the date row (wrapping under it on phones) */
+  /* Hide finished stays on the date row (right-aligned); Competing teams follows it, or wraps to the next line on phones */
   .day-nav .day-opts { display: contents; }
-  .day-nav #hide-finished, .day-nav #show-rivals-label { margin-left: auto; }
+  .day-nav #hide-finished { margin-left: auto; }
+  @media (max-width: 640px) { .day-nav #show-rivals { margin-left: auto; } }
   /* scoreboard layout: kick-off/status on the left, one line per team with its score at the end, details below */
   .game-row { display: grid; grid-template-columns: 54px minmax(0, 1fr); gap: 2px 14px; align-items: center;
               padding: 9px 8px; border-radius: 8px; }
@@ -402,7 +404,7 @@
       <span class="label" id="day-label"></span>
       <span class="day-opts">
         <button id="hide-finished" class="chip-toggle" aria-pressed="false" title="Hide matches that ended over an hour ago">Hide finished</button>
-        <label id="show-rivals-label" hidden><input type="checkbox" id="show-rivals"> <span>Display competing teams fixtures</span></label>
+        <button id="show-rivals" class="chip-toggle" aria-pressed="false" hidden title="Also show the matches of the teams competing with the picked one">Competing teams</button>
       </span>
     </div>
     <div id="day"><span class="muted">Loading…</span></div>
@@ -1166,7 +1168,7 @@ function renderRivalPicker() {
   collapseBar(document.getElementById("rival-picker"), ".rival-chip");
   const hasTable = candidates.some(t => t.id === rivalOf);
   // the day view's competing-teams toggle is about the team picked in the bar, so only with one picked
-  document.getElementById("show-rivals-label").hidden = !hasTable || !focusTeam;
+  document.getElementById("show-rivals").hidden = !hasTable || !focusTeam;
   document.getElementById("rivals-btn").hidden = !hasTable;
   // standings only when a team is picked in the bar ("All" hides them)
   document.getElementById("standings-section").hidden = !focusTeam;
@@ -1601,7 +1603,7 @@ async function renderDay() {
   const d = new Date(); d.setDate(d.getDate() + dayOffset);
   document.getElementById("day-label").textContent =
     `${dayOffset === 0 ? "Today" : DAYS[d.getDay()]} ${pad(d.getDate())}/${pad(d.getMonth() + 1)}`;
-  const withRivals = !!focusTeam && !!rivalOf && document.getElementById("show-rivals").checked;
+  const withRivals = !!focusTeam && !!rivalOf && document.getElementById("show-rivals").getAttribute("aria-pressed") === "true";
   hideBtn.hidden = dayOffset !== 0; // Hide finished is about today
   // past days: knockout competing teams as the bracket stood that morning (e.g. a tie that was still to decide
   // the picked team's next opponent then, even if it's settled now)
@@ -2167,8 +2169,11 @@ document.getElementById("config-banner").addEventListener("click", e => {
 });
 
 loadTeams();
-document.getElementById("show-rivals").checked = false; // off on every page load
-document.getElementById("show-rivals").addEventListener("change", renderDay);
+// competing teams chip: off on every page load
+document.getElementById("show-rivals").addEventListener("click", e => {
+  e.currentTarget.setAttribute("aria-pressed", e.currentTarget.getAttribute("aria-pressed") !== "true");
+  renderDay();
+});
 document.querySelectorAll(".day-nav [data-shift]").forEach(b => b.addEventListener("click", () => {
   const s = +b.dataset.shift;
   dayOffset = s === 0 ? 0 : dayOffset + s;
