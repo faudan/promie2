@@ -1480,7 +1480,8 @@ function endOf(g) {
   return finishedAt[g.id];
 }
 // minutes left before a finished match hides (null: not finished, or the filter is off)
-const lingerLeft = g => { const end = endOf(g); return end && hideFinished() ? Math.min(60, Math.ceil((end + LINGER_MS - Date.now()) / 60e3)) : null; };
+// only today: on other days every match is finished (or not started), so the filter would hide the whole day
+const lingerLeft = g => { const end = endOf(g); return end && hideFinished() && dayOffset === 0 ? Math.min(60, Math.ceil((end + LINGER_MS - Date.now()) / 60e3)) : null; };
 const shownByDayFilter = g => { const left = lingerLeft(g); return left == null || (left > 0 && !dismissed[g.id]); };
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-dismiss]");
@@ -1601,6 +1602,7 @@ async function renderDay() {
   document.getElementById("day-label").textContent =
     `${dayOffset === 0 ? "Today" : DAYS[d.getDay()]} ${pad(d.getDate())}/${pad(d.getMonth() + 1)}`;
   const withRivals = !!focusTeam && !!rivalOf && document.getElementById("show-rivals").checked;
+  hideBtn.hidden = dayOffset !== 0; // Hide finished is about today
   // past days: knockout competing teams as the bracket stood that morning (e.g. a tie that was still to decide
   // the picked team's next opponent then, even if it's settled now)
   const dayStart = new Date(d); dayStart.setHours(0, 0, 0, 0);
